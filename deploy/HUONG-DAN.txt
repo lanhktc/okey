@@ -22,20 +22,15 @@ DÙNG
 
 DỮ LIỆU CỦA BẠN
 - Mọi thứ nằm trong thư mục data cạnh okey.exe, mở được bằng Notepad.
-- OKey không ghi lại phím bạn gõ. OKey chỉ kết nối mạng để tìm và tải bản mới, khi bạn
-  bấm hoặc khi bạn đã bật tự kiểm tra. Phần kết nối là một chương trình riêng, okey-net.exe:
-  xoá file này thì OKey không ra mạng được nữa, mọi thứ khác vẫn chạy.
+- OKey không ghi lại phím bạn gõ. Bản này chưa tự cập nhật nên không kết nối mạng. Phần kết nối
+  là một chương trình riêng, okey-net.exe: xoá file này thì mọi thứ khác vẫn chạy.
   Xem đầy đủ ở Cài đặt, trang Quyền & riêng tư, nút Chính sách riêng tư.
 - Đừng xoá file okey.portable: nhờ nó OKey biết giữ dữ liệu trong thư mục này.
 
 CẬP NHẬT
-Bấm phải biểu tượng OKey, chọn Kiểm tra cập nhật. OKey cho bạn xem thay đổi trước, chỉ tải
-khi bạn bấm Cập nhật, và chỉ dùng bản có chữ ký đúng. Cài đặt và dữ liệu giữ nguyên.
-Nếu bản mới không chạy ổn, OKey tự quay về bản cũ.
-Nếu máy tắt đúng lúc đang cập nhật và sau đó okey.exe không mở được: mở okey.old.exe nằm
-cạnh nó, OKey sẽ đặt lại bản cũ.
-Trên USB định dạng FAT32 hoặc exFAT, OKey không tự cập nhật được: hãy tải file ZIP mới, thoát
-OKey rồi giải nén đè lên.
+Bản này chưa tự cập nhật được. Khi có file ZIP mới: thoát OKey, giải nén đè lên thư mục cũ, rồi
+mở lại okey.exe. Cài đặt và dữ liệu nằm trong thư mục data nên giữ nguyên.
+Trang của OKey: https://github.com/lanhktc/okey
 
 CHUYỂN CHỖ
 Thoát OKey, dời cả thư mục, rồi mở lại. Nếu đang bật khởi động cùng Windows thì bật lại
@@ -72,18 +67,14 @@ USE
 
 YOUR DATA
 Everything is in the folder "data" next to okey.exe, readable with Notepad. OKey does not
-record what you type. It connects only to find and download new versions, when you click or
-after you switched on update checks. The part that connects is a program of its own,
-okey-net.exe: delete it and OKey cannot connect; everything else keeps working.
+record what you type. This version cannot update itself yet, so it does not connect. The part
+for connections is a program of its own, okey-net.exe: without it everything else still works.
 Do not delete okey.portable.
 
 UPDATE
-Right-click the icon, Check for updates. OKey shows what changed first, downloads only after
-you click Update, and only uses a version that is rightly signed. Your settings stay. If the
-new version does not work, OKey goes back by itself. If the computer was switched off in the
-middle of an update and okey.exe does not start any more, open okey.old.exe next to it.
-On a FAT32 or exFAT stick OKey cannot update itself: download the new ZIP, exit OKey and
-extract it over the old files.
+This version cannot update itself yet. When there is a new ZIP: exit OKey, extract it over the
+old folder and start okey.exe again. Your settings and data stay: they are in the folder "data".
+The page of OKey: https://github.com/lanhktc/okey
 
 REMOVE
 Close the window that converts text, if it is open. Settings, Permissions & privacy, Remove

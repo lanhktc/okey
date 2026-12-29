@@ -4,14 +4,12 @@
 
 [changes]
 vi = """
-- Kiểm tra và cài bản mới ngay trong OKey, chỉ khi bạn bấm.
 - Cửa sổ Chuyển mã văn bản: đổi giữa Unicode, TCVN3 và VNI Windows, bỏ dấu, đổi CHỮ HOA và chữ thường. Mở từ menu ở khay hoặc widget.
 - Đầu widget có giờ, thứ, ngày dương và ngày âm Việt Nam. Bấm vào đó để xem lịch tháng có cả ngày âm; bấm Đổi ngày để đổi ngày dương sang ngày âm và ngược lại, từ 1968 tới 2100. Tắt được trong Cài đặt, trang Nút nổi và widget.
 - Hẹn giờ: bấm vào giờ ở đầu widget, chọn 5, 15, 25 phút hoặc tự nhập. Hết giờ thì có thông báo, tiếng và thẻ "Hết giờ" ở nút nổi.
 - Giao diện gọn hơn, bo góc, có bóng nhẹ. Số phiên bản hiện ngay trên widget, Cài đặt và cửa sổ Chuyển mã; bấm số phiên bản ở widget để mở trang GitHub của OKey.
 """
 en = """
-- Check for and install new versions inside OKey, only when you click.
 - A window that converts text between Unicode, TCVN3 and VNI Windows, removes marks, and changes to capitals or small letters. Open it from the menu of the icon or from the widget.
 - The top of the widget shows the time, the date and the lunar date of Vietnam. Click it for the calendar of the month with lunar dates; "Convert a date" turns dates to lunar dates and back, from 1968 to 2100. It can be switched off in the settings, page Button and widget.
 - A timer: click the time at the top of the widget and choose 5, 15 or 25 minutes, or type a number. At the end there is a notification, a sound and a label at the floating button.
