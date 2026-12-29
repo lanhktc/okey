@@ -1,0 +1,30 @@
+# Mặc định: git tự nhận diện file văn bản và lưu/checkout với LF
+# (tránh core.autocrlf của từng máy đổi sang CRLF).
+* text=auto eol=lf
+
+# Script shell phải giữ LF, nếu không bash không chạy được (\r cuối dòng)
+*.sh   text eol=lf
+
+# Mã nguồn và tài liệu
+*.rs   text eol=lf
+*.toml text eol=lf
+*.md   text eol=lf
+*.yaml text eol=lf
+*.yml  text eol=lf
+*.json text eol=lf
+*.tsv  text eol=lf
+*.csv  text eol=lf
+
+# Script chỉ chạy trên Windows giữ CRLF
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+*.ps1  text eol=crlf
+
+# Nhị phân — không chuyển đổi
+*.png  binary
+*.ico  binary
+*.jpg  binary
+*.exe  binary
+*.dll  binary
+*.msi  binary
+*.zip  binary

@@ -1,0 +1,44 @@
+[package]
+name = "software-update"
+version = "0.1.0"
+description = "Cập nhật OKey: có gì mới, chữ ký có đúng không, đổi bản và quay về. Không mạng, không unsafe, không tạo tiến trình."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+# xác minh Ed25519 (minisign) và SHA-256; không có phần ký.
+[dependencies]
+privacy-permissions = { path = "../privacy-permissions", version = "0.1" }
+minisign-verify.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+toml.workspace = true
+
+# Chỉ cho kiểm thử — không vào binary phát hành. `minisign` sinh khoá và ký trong lúc chạy test.
+[dev-dependencies]
+minisign.workspace = true
+proptest.workspace = true
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+# the banned-API lists in clippy.toml are errors.
+disallowed_methods = "deny"
+disallowed_types = "deny"
+disallowed_macros = "deny"
+let_underscore_must_use = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"

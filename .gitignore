@@ -1,0 +1,27 @@
+# --- Rust / Cargo ---
+/target/
+**/*.rs.bk
+
+# --- Kết quả kiểm thử và coverage ---
+/test-results/
+*.profraw
+*.profdata
+lcov.info
+cobertura.xml
+
+# --- Bí mật / môi trường cục bộ ---
+.env
+.env.*
+*.pfx
+*.pem
+*.key
+
+# --- Hệ điều hành / editor ---
+Thumbs.db
+desktop.ini
+.DS_Store
+.idea/
+*.swp
+
+# --- Gói phát hành (deploy/package.ps1) ---
+/dist/

@@ -1,0 +1,67 @@
+# Danh sách API cấm của privacy-permissions.
+# Lõi thuần: không file, mạng, tiến trình, biến môi trường, thời gian thực, in console, luồng.
+# Áp cho mọi target của crate (lib, test, bench) khi chạy `cargo clippy --all-targets`.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true
+
+disallowed-types = [
+    { path = "std::fs::File", reason = "privacy-permissions không I/O" },
+    { path = "std::fs::OpenOptions", reason = "privacy-permissions không I/O" },
+    { path = "std::net::TcpStream", reason = "privacy-permissions không dùng mạng" },
+    { path = "std::net::TcpListener", reason = "privacy-permissions không dùng mạng" },
+    { path = "std::net::UdpSocket", reason = "privacy-permissions không dùng mạng" },
+    { path = "std::process::Command", reason = "privacy-permissions không tạo tiến trình" },
+    { path = "std::time::SystemTime", reason = "privacy-permissions không đọc thời gian thực (bên gọi đưa vào qua port)" },
+    { path = "std::time::Instant", reason = "privacy-permissions không đọc thời gian thực (bên gọi đưa vào qua port)" },
+    { path = "std::io::Stdout", reason = "privacy-permissions không in console" },
+    { path = "std::io::Stderr", reason = "privacy-permissions không in console" },
+    { path = "std::io::Stdin", reason = "privacy-permissions không đọc console" },
+    { path = "std::process::Child", reason = "privacy-permissions không tạo tiến trình" },
+    { path = "std::process::Stdio", reason = "privacy-permissions không tạo tiến trình" },
+    { path = "std::thread::Builder", reason = "privacy-permissions không tạo luồng" },
+]
+
+disallowed-methods = [
+    { path = "std::fs::read", reason = "privacy-permissions không I/O" },
+    { path = "std::fs::read_to_string", reason = "privacy-permissions không I/O" },
+    { path = "std::fs::write", reason = "privacy-permissions không I/O" },
+    { path = "std::fs::read_dir", reason = "privacy-permissions không I/O" },
+    { path = "std::fs::create_dir", reason = "privacy-permissions không I/O" },
+    { path = "std::fs::create_dir_all", reason = "privacy-permissions không I/O" },
+    { path = "std::fs::remove_file", reason = "privacy-permissions không I/O" },
+    { path = "std::fs::copy", reason = "privacy-permissions không I/O" },
+    { path = "std::fs::metadata", reason = "privacy-permissions không I/O" },
+    { path = "std::fs::rename", reason = "privacy-permissions không I/O" },
+    { path = "std::fs::remove_dir_all", reason = "privacy-permissions không I/O" },
+    { path = "std::fs::hard_link", reason = "privacy-permissions không I/O" },
+    { path = "std::env::vars_os", reason = "privacy-permissions không đọc biến môi trường" },
+    { path = "std::env::args_os", reason = "privacy-permissions không đọc tham số tiến trình" },
+    { path = "std::env::remove_var", reason = "privacy-permissions không sửa môi trường" },
+    { path = "std::env::temp_dir", reason = "privacy-permissions không I/O" },
+    { path = "std::env::home_dir", reason = "privacy-permissions không I/O" },
+    { path = "std::env::var", reason = "privacy-permissions không đọc biến môi trường" },
+    { path = "std::env::var_os", reason = "privacy-permissions không đọc biến môi trường" },
+    { path = "std::env::vars", reason = "privacy-permissions không đọc biến môi trường" },
+    { path = "std::env::args", reason = "privacy-permissions không đọc tham số tiến trình" },
+    { path = "std::env::set_var", reason = "privacy-permissions không sửa môi trường" },
+    { path = "std::env::current_dir", reason = "privacy-permissions không I/O" },
+    { path = "std::io::stdout", reason = "privacy-permissions không in console" },
+    { path = "std::io::stderr", reason = "privacy-permissions không in console" },
+    { path = "std::io::stdin", reason = "privacy-permissions không đọc console" },
+    { path = "std::process::exit", reason = "privacy-permissions không điều khiển tiến trình" },
+    { path = "std::process::abort", reason = "privacy-permissions không điều khiển tiến trình" },
+    { path = "std::thread::spawn", reason = "privacy-permissions không tạo luồng" },
+    { path = "std::thread::sleep", reason = "privacy-permissions không chờ" },
+    { path = "std::time::Instant::now", reason = "privacy-permissions tất định" },
+    { path = "std::time::SystemTime::now", reason = "privacy-permissions tất định" },
+]
+
+disallowed-macros = [
+    { path = "std::println", reason = "privacy-permissions không in console, không log" },
+    { path = "std::eprintln", reason = "privacy-permissions không in console, không log" },
+    { path = "std::print", reason = "privacy-permissions không in console, không log" },
+    { path = "std::eprint", reason = "privacy-permissions không in console, không log" },
+    { path = "std::dbg", reason = "privacy-permissions không in console, không log" },
+]

@@ -1,0 +1,67 @@
+# Danh sách API cấm của ads-licensing.
+# Lõi thuần: không file, mạng, tiến trình, biến môi trường, thời gian thực, in console, luồng.
+# Áp cho mọi target của crate (lib, test, bench) khi chạy `cargo clippy --all-targets`.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true
+
+disallowed-types = [
+    { path = "std::fs::File", reason = "ads-licensing không I/O" },
+    { path = "std::fs::OpenOptions", reason = "ads-licensing không I/O" },
+    { path = "std::net::TcpStream", reason = "ads-licensing không dùng mạng" },
+    { path = "std::net::TcpListener", reason = "ads-licensing không dùng mạng" },
+    { path = "std::net::UdpSocket", reason = "ads-licensing không dùng mạng" },
+    { path = "std::process::Command", reason = "ads-licensing không tạo tiến trình" },
+    { path = "std::time::SystemTime", reason = "ads-licensing không đọc thời gian thực (bên gọi đưa hạt giống)" },
+    { path = "std::time::Instant", reason = "ads-licensing không đọc thời gian thực (bên gọi đưa hạt giống)" },
+    { path = "std::io::Stdout", reason = "ads-licensing không in console" },
+    { path = "std::io::Stderr", reason = "ads-licensing không in console" },
+    { path = "std::io::Stdin", reason = "ads-licensing không đọc console" },
+    { path = "std::process::Child", reason = "ads-licensing không tạo tiến trình" },
+    { path = "std::process::Stdio", reason = "ads-licensing không tạo tiến trình" },
+    { path = "std::thread::Builder", reason = "ads-licensing không tạo luồng" },
+]
+
+disallowed-methods = [
+    { path = "std::fs::read", reason = "ads-licensing không I/O" },
+    { path = "std::fs::read_to_string", reason = "ads-licensing không I/O" },
+    { path = "std::fs::write", reason = "ads-licensing không I/O" },
+    { path = "std::fs::read_dir", reason = "ads-licensing không I/O" },
+    { path = "std::fs::create_dir", reason = "ads-licensing không I/O" },
+    { path = "std::fs::create_dir_all", reason = "ads-licensing không I/O" },
+    { path = "std::fs::remove_file", reason = "ads-licensing không I/O" },
+    { path = "std::fs::copy", reason = "ads-licensing không I/O" },
+    { path = "std::fs::metadata", reason = "ads-licensing không I/O" },
+    { path = "std::fs::rename", reason = "ads-licensing không I/O" },
+    { path = "std::fs::remove_dir_all", reason = "ads-licensing không I/O" },
+    { path = "std::fs::hard_link", reason = "ads-licensing không I/O" },
+    { path = "std::env::vars_os", reason = "ads-licensing không đọc biến môi trường" },
+    { path = "std::env::args_os", reason = "ads-licensing không đọc tham số tiến trình" },
+    { path = "std::env::remove_var", reason = "ads-licensing không sửa môi trường" },
+    { path = "std::env::temp_dir", reason = "ads-licensing không I/O" },
+    { path = "std::env::home_dir", reason = "ads-licensing không I/O" },
+    { path = "std::env::var", reason = "ads-licensing không đọc biến môi trường" },
+    { path = "std::env::var_os", reason = "ads-licensing không đọc biến môi trường" },
+    { path = "std::env::vars", reason = "ads-licensing không đọc biến môi trường" },
+    { path = "std::env::args", reason = "ads-licensing không đọc tham số tiến trình" },
+    { path = "std::env::set_var", reason = "ads-licensing không sửa môi trường" },
+    { path = "std::env::current_dir", reason = "ads-licensing không I/O" },
+    { path = "std::io::stdout", reason = "ads-licensing không in console" },
+    { path = "std::io::stderr", reason = "ads-licensing không in console" },
+    { path = "std::io::stdin", reason = "ads-licensing không đọc console" },
+    { path = "std::process::exit", reason = "ads-licensing không điều khiển tiến trình" },
+    { path = "std::process::abort", reason = "ads-licensing không điều khiển tiến trình" },
+    { path = "std::thread::spawn", reason = "ads-licensing không tạo luồng" },
+    { path = "std::thread::sleep", reason = "ads-licensing không chờ" },
+    { path = "std::time::Instant::now", reason = "ads-licensing tất định" },
+    { path = "std::time::SystemTime::now", reason = "ads-licensing tất định" },
+]
+
+disallowed-macros = [
+    { path = "std::println", reason = "ads-licensing không in console, không log" },
+    { path = "std::eprintln", reason = "ads-licensing không in console, không log" },
+    { path = "std::print", reason = "ads-licensing không in console, không log" },
+    { path = "std::eprint", reason = "ads-licensing không in console, không log" },
+    { path = "std::dbg", reason = "ads-licensing không in console, không log" },
+]

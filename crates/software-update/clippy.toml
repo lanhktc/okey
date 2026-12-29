@@ -1,0 +1,67 @@
+# Danh sách API cấm của software-update.
+# Không mạng, không tiến trình, không luồng, không thời gian thực. Chỉ infrastructure được đọc/ghi file, có #[allow] kèm lý do.
+# Áp cho mọi target của crate (lib, test, example) khi chạy `cargo clippy --all-targets`.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true
+
+disallowed-types = [
+    { path = "std::fs::File", reason = "software-update không I/O" },
+    { path = "std::fs::OpenOptions", reason = "software-update không I/O" },
+    { path = "std::net::TcpStream", reason = "software-update không dùng mạng" },
+    { path = "std::net::TcpListener", reason = "software-update không dùng mạng" },
+    { path = "std::net::UdpSocket", reason = "software-update không dùng mạng" },
+    { path = "std::process::Command", reason = "software-update không tạo tiến trình" },
+    { path = "std::time::SystemTime", reason = "software-update không đọc thời gian thực (bên gọi đưa vào qua port)" },
+    { path = "std::time::Instant", reason = "software-update không đọc thời gian thực (bên gọi đưa vào qua port)" },
+    { path = "std::io::Stdout", reason = "software-update không in console" },
+    { path = "std::io::Stderr", reason = "software-update không in console" },
+    { path = "std::io::Stdin", reason = "software-update không đọc console" },
+    { path = "std::process::Child", reason = "software-update không tạo tiến trình" },
+    { path = "std::process::Stdio", reason = "software-update không tạo tiến trình" },
+    { path = "std::thread::Builder", reason = "software-update không tạo luồng" },
+]
+
+disallowed-methods = [
+    { path = "std::fs::read", reason = "software-update không I/O" },
+    { path = "std::fs::read_to_string", reason = "software-update không I/O" },
+    { path = "std::fs::write", reason = "software-update không I/O" },
+    { path = "std::fs::read_dir", reason = "software-update không I/O" },
+    { path = "std::fs::create_dir", reason = "software-update không I/O" },
+    { path = "std::fs::create_dir_all", reason = "software-update không I/O" },
+    { path = "std::fs::remove_file", reason = "software-update không I/O" },
+    { path = "std::fs::copy", reason = "software-update không I/O" },
+    { path = "std::fs::metadata", reason = "software-update không I/O" },
+    { path = "std::fs::rename", reason = "software-update không I/O" },
+    { path = "std::fs::remove_dir_all", reason = "software-update không I/O" },
+    { path = "std::fs::hard_link", reason = "software-update không I/O" },
+    { path = "std::env::vars_os", reason = "software-update không đọc biến môi trường" },
+    { path = "std::env::args_os", reason = "software-update không đọc tham số tiến trình" },
+    { path = "std::env::remove_var", reason = "software-update không sửa môi trường" },
+    { path = "std::env::temp_dir", reason = "software-update không I/O" },
+    { path = "std::env::home_dir", reason = "software-update không I/O" },
+    { path = "std::env::var", reason = "software-update không đọc biến môi trường" },
+    { path = "std::env::var_os", reason = "software-update không đọc biến môi trường" },
+    { path = "std::env::vars", reason = "software-update không đọc biến môi trường" },
+    { path = "std::env::args", reason = "software-update không đọc tham số tiến trình" },
+    { path = "std::env::set_var", reason = "software-update không sửa môi trường" },
+    { path = "std::env::current_dir", reason = "software-update không I/O" },
+    { path = "std::io::stdout", reason = "software-update không in console" },
+    { path = "std::io::stderr", reason = "software-update không in console" },
+    { path = "std::io::stdin", reason = "software-update không đọc console" },
+    { path = "std::process::exit", reason = "software-update không điều khiển tiến trình" },
+    { path = "std::process::abort", reason = "software-update không điều khiển tiến trình" },
+    { path = "std::thread::spawn", reason = "software-update không tạo luồng" },
+    { path = "std::thread::sleep", reason = "software-update không chờ" },
+    { path = "std::time::Instant::now", reason = "software-update tất định" },
+    { path = "std::time::SystemTime::now", reason = "software-update tất định" },
+]
+
+disallowed-macros = [
+    { path = "std::println", reason = "software-update không in console, không log" },
+    { path = "std::eprintln", reason = "software-update không in console, không log" },
+    { path = "std::print", reason = "software-update không in console, không log" },
+    { path = "std::eprint", reason = "software-update không in console, không log" },
+    { path = "std::dbg", reason = "software-update không in console, không log" },
+]

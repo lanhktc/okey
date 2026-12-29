@@ -1,0 +1,67 @@
+# Danh sách API cấm của lunar-calendar.
+# Lõi thuần: không file, mạng, tiến trình, biến môi trường, thời gian thực, in console, luồng.
+# Áp cho mọi target của crate (lib, test, bench) khi chạy `cargo clippy --all-targets`.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true
+
+disallowed-types = [
+    { path = "std::fs::File", reason = "lunar-calendar không I/O" },
+    { path = "std::fs::OpenOptions", reason = "lunar-calendar không I/O" },
+    { path = "std::net::TcpStream", reason = "lunar-calendar không dùng mạng" },
+    { path = "std::net::TcpListener", reason = "lunar-calendar không dùng mạng" },
+    { path = "std::net::UdpSocket", reason = "lunar-calendar không dùng mạng" },
+    { path = "std::process::Command", reason = "lunar-calendar không tạo tiến trình" },
+    { path = "std::time::SystemTime", reason = "lunar-calendar không đọc thời gian thực (bên gọi đưa vào qua port)" },
+    { path = "std::time::Instant", reason = "lunar-calendar không đọc thời gian thực (bên gọi đưa vào qua port)" },
+    { path = "std::io::Stdout", reason = "lunar-calendar không in console" },
+    { path = "std::io::Stderr", reason = "lunar-calendar không in console" },
+    { path = "std::io::Stdin", reason = "lunar-calendar không đọc console" },
+    { path = "std::process::Child", reason = "lunar-calendar không tạo tiến trình" },
+    { path = "std::process::Stdio", reason = "lunar-calendar không tạo tiến trình" },
+    { path = "std::thread::Builder", reason = "lunar-calendar không tạo luồng" },
+]
+
+disallowed-methods = [
+    { path = "std::fs::read", reason = "lunar-calendar không I/O" },
+    { path = "std::fs::read_to_string", reason = "lunar-calendar không I/O" },
+    { path = "std::fs::write", reason = "lunar-calendar không I/O" },
+    { path = "std::fs::read_dir", reason = "lunar-calendar không I/O" },
+    { path = "std::fs::create_dir", reason = "lunar-calendar không I/O" },
+    { path = "std::fs::create_dir_all", reason = "lunar-calendar không I/O" },
+    { path = "std::fs::remove_file", reason = "lunar-calendar không I/O" },
+    { path = "std::fs::copy", reason = "lunar-calendar không I/O" },
+    { path = "std::fs::metadata", reason = "lunar-calendar không I/O" },
+    { path = "std::fs::rename", reason = "lunar-calendar không I/O" },
+    { path = "std::fs::remove_dir_all", reason = "lunar-calendar không I/O" },
+    { path = "std::fs::hard_link", reason = "lunar-calendar không I/O" },
+    { path = "std::env::vars_os", reason = "lunar-calendar không đọc biến môi trường" },
+    { path = "std::env::args_os", reason = "lunar-calendar không đọc tham số tiến trình" },
+    { path = "std::env::remove_var", reason = "lunar-calendar không sửa môi trường" },
+    { path = "std::env::temp_dir", reason = "lunar-calendar không I/O" },
+    { path = "std::env::home_dir", reason = "lunar-calendar không I/O" },
+    { path = "std::env::var", reason = "lunar-calendar không đọc biến môi trường" },
+    { path = "std::env::var_os", reason = "lunar-calendar không đọc biến môi trường" },
+    { path = "std::env::vars", reason = "lunar-calendar không đọc biến môi trường" },
+    { path = "std::env::args", reason = "lunar-calendar không đọc tham số tiến trình" },
+    { path = "std::env::set_var", reason = "lunar-calendar không sửa môi trường" },
+    { path = "std::env::current_dir", reason = "lunar-calendar không I/O" },
+    { path = "std::io::stdout", reason = "lunar-calendar không in console" },
+    { path = "std::io::stderr", reason = "lunar-calendar không in console" },
+    { path = "std::io::stdin", reason = "lunar-calendar không đọc console" },
+    { path = "std::process::exit", reason = "lunar-calendar không điều khiển tiến trình" },
+    { path = "std::process::abort", reason = "lunar-calendar không điều khiển tiến trình" },
+    { path = "std::thread::spawn", reason = "lunar-calendar không tạo luồng" },
+    { path = "std::thread::sleep", reason = "lunar-calendar không chờ" },
+    { path = "std::time::Instant::now", reason = "lunar-calendar tất định" },
+    { path = "std::time::SystemTime::now", reason = "lunar-calendar tất định" },
+]
+
+disallowed-macros = [
+    { path = "std::println", reason = "lunar-calendar không in console, không log" },
+    { path = "std::eprintln", reason = "lunar-calendar không in console, không log" },
+    { path = "std::print", reason = "lunar-calendar không in console, không log" },
+    { path = "std::eprint", reason = "lunar-calendar không in console, không log" },
+    { path = "std::dbg", reason = "lunar-calendar không in console, không log" },
+]

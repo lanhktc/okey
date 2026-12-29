@@ -1,0 +1,47 @@
+[package]
+name = "okey-net"
+version = "0.1.0"
+description = "okey-net.exe: phần kết nối mạng duy nhất của OKey. Tải một file công khai, đưa ra đầu ra chuẩn rồi thoát; không đọc, không ghi file hay registry."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "okey-net"
+path = "src/main.rs"
+
+# danh sách đích và giao thức dùng chung với okey.exe.
+[dependencies]
+privacy-permissions = { path = "../privacy-permissions", version = "0.1" }
+
+# Nơi DUY NHẤT của cả sản phẩm được bật tính năng mạng (kiểm bằng tests/only_this_program_connects.rs).
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = [
+    "Win32_Foundation",             # GetLastError và mã lỗi
+    "Win32_Networking_WinHttp",     # thư viện HTTPS của Windows
+] }
+
+[lints.rust]
+# Chỉ winhttp.rs được #[allow(unsafe_code)].
+unsafe_code = "deny"
+missing_docs = "warn"
+
+[lints.clippy]
+disallowed_methods = "deny"
+disallowed_types = "deny"
+disallowed_macros = "deny"
+let_underscore_must_use = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"
+undocumented_unsafe_blocks = "deny"

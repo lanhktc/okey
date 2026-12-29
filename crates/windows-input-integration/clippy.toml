@@ -1,0 +1,77 @@
+# Danh sách API cấm của windows-input-integration,
+# cùng danh sách với typing-engine. Lớp infrastructure::win32 được #[allow] từng chỗ cần (tạo luồng), có reason.
+# Áp cho mọi target của crate (lib, test, bench) khi chạy `cargo clippy --all-targets`.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true
+
+disallowed-types = [
+    { path = "std::fs::File", reason = "windows-input-integration (lõi) không I/O" },
+    { path = "std::fs::OpenOptions", reason = "windows-input-integration (lõi) không I/O" },
+    { path = "std::net::TcpStream", reason = "windows-input-integration (lõi) không dùng mạng" },
+    { path = "std::net::TcpListener", reason = "windows-input-integration (lõi) không dùng mạng" },
+    { path = "std::net::UdpSocket", reason = "windows-input-integration (lõi) không dùng mạng" },
+    { path = "std::process::Command", reason = "windows-input-integration (lõi) không tạo tiến trình" },
+    { path = "std::time::SystemTime", reason = "lõi windows-input-integration tất định (thời gian qua port Clock), không đọc thời gian thực" },
+    { path = "std::time::Instant", reason = "lõi windows-input-integration tất định (thời gian qua port Clock), không đọc thời gian thực" },
+    { path = "std::io::Stdout", reason = "windows-input-integration (lõi) không in console" },
+    { path = "std::io::Stderr", reason = "windows-input-integration (lõi) không in console" },
+    { path = "std::io::Stdin", reason = "windows-input-integration (lõi) không đọc console" },
+    { path = "std::process::Child", reason = "windows-input-integration (lõi) không tạo tiến trình" },
+    { path = "std::process::Stdio", reason = "windows-input-integration (lõi) không tạo tiến trình" },
+    { path = "std::thread::Builder", reason = "lõi không tạo luồng; chỉ infrastructure::win32 được tạo luồng (có #[allow] + lý do)" },
+]
+
+disallowed-methods = [
+    # Least privilege: OKey never starts
+    # programs, never asks for elevation, never changes token privileges.
+    { path = "windows_sys::Win32::UI::Shell::ShellExecuteW", reason = "không nâng quyền, không chạy chương trình khác" },
+    { path = "windows_sys::Win32::UI::Shell::ShellExecuteExW", reason = "không nâng quyền (runas)" },
+    { path = "windows_sys::Win32::UI::Shell::ShellExecuteA", reason = "không nâng quyền, không chạy chương trình khác" },
+    { path = "windows_sys::Win32::UI::Shell::ShellExecuteExA", reason = "không nâng quyền (runas)" },
+    { path = "windows_sys::Win32::System::Threading::CreateProcessW", reason = "không tạo tiến trình" },
+    { path = "windows_sys::Win32::System::Threading::CreateProcessA", reason = "không tạo tiến trình" },
+    { path = "windows_sys::Win32::System::Threading::CreateProcessAsUserW", reason = "không tạo tiến trình với token khác" },
+    { path = "windows_sys::Win32::Security::AdjustTokenPrivileges", reason = "không đổi đặc quyền token" },
+    { path = "std::fs::read", reason = "windows-input-integration (lõi) không I/O" },
+    { path = "std::fs::read_to_string", reason = "windows-input-integration (lõi) không I/O" },
+    { path = "std::fs::write", reason = "windows-input-integration (lõi) không I/O" },
+    { path = "std::fs::read_dir", reason = "windows-input-integration (lõi) không I/O" },
+    { path = "std::fs::create_dir", reason = "windows-input-integration (lõi) không I/O" },
+    { path = "std::fs::create_dir_all", reason = "windows-input-integration (lõi) không I/O" },
+    { path = "std::fs::remove_file", reason = "windows-input-integration (lõi) không I/O" },
+    { path = "std::fs::copy", reason = "windows-input-integration (lõi) không I/O" },
+    { path = "std::fs::metadata", reason = "windows-input-integration (lõi) không I/O" },
+    { path = "std::fs::rename", reason = "windows-input-integration (lõi) không I/O" },
+    { path = "std::fs::remove_dir_all", reason = "windows-input-integration (lõi) không I/O" },
+    { path = "std::fs::hard_link", reason = "windows-input-integration (lõi) không I/O" },
+    { path = "std::env::vars_os", reason = "windows-input-integration (lõi) không đọc biến môi trường" },
+    { path = "std::env::args_os", reason = "windows-input-integration (lõi) không đọc tham số tiến trình" },
+    { path = "std::env::remove_var", reason = "windows-input-integration (lõi) không sửa môi trường" },
+    { path = "std::env::temp_dir", reason = "windows-input-integration (lõi) không I/O" },
+    { path = "std::env::home_dir", reason = "windows-input-integration (lõi) không I/O" },
+    { path = "std::env::var", reason = "windows-input-integration (lõi) không đọc biến môi trường" },
+    { path = "std::env::var_os", reason = "windows-input-integration (lõi) không đọc biến môi trường" },
+    { path = "std::env::vars", reason = "windows-input-integration (lõi) không đọc biến môi trường" },
+    { path = "std::env::args", reason = "windows-input-integration (lõi) không đọc tham số tiến trình" },
+    { path = "std::env::set_var", reason = "windows-input-integration (lõi) không sửa môi trường" },
+    { path = "std::env::current_dir", reason = "windows-input-integration (lõi) không I/O" },
+    { path = "std::io::stdout", reason = "windows-input-integration (lõi) không in console" },
+    { path = "std::io::stderr", reason = "windows-input-integration (lõi) không in console" },
+    { path = "std::io::stdin", reason = "windows-input-integration (lõi) không đọc console" },
+    { path = "std::process::exit", reason = "windows-input-integration (lõi) không điều khiển tiến trình" },
+    { path = "std::process::abort", reason = "windows-input-integration (lõi) không điều khiển tiến trình" },
+    { path = "std::thread::spawn", reason = "lõi không tạo luồng; chỉ infrastructure::win32 được tạo luồng (có #[allow] + lý do)" },
+    { path = "std::thread::sleep", reason = "windows-input-integration (lõi) không chờ" },
+    { path = "std::time::Instant::now", reason = "lõi windows-input-integration tất định (thời gian qua port Clock)" },
+    { path = "std::time::SystemTime::now", reason = "lõi windows-input-integration tất định (thời gian qua port Clock)" },
+]
+
+disallowed-macros = [
+    { path = "std::println", reason = "windows-input-integration (lõi) không in console, không log" },
+    { path = "std::eprintln", reason = "windows-input-integration (lõi) không in console, không log" },
+    { path = "std::print", reason = "windows-input-integration (lõi) không in console, không log" },
+    { path = "std::eprint", reason = "windows-input-integration (lõi) không in console, không log" },
+    { path = "std::dbg", reason = "windows-input-integration (lõi) không in console, không log" },
+]

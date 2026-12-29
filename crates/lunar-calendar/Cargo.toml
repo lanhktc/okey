@@ -1,0 +1,33 @@
+[package]
+name = "lunar-calendar"
+version = "0.1.0"
+description = "Ngày âm Việt Nam của một ngày trong 1968–2100, tra từ bảng dựng sẵn; không file, không mạng, không đọc giờ của máy."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+# Không phụ thuộc gì. `examples/make_table.rs` chỉ chạy lúc phát triển.
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+# The banned-API lists in clippy.toml are errors.
+disallowed_methods = "deny"
+disallowed_types = "deny"
+disallowed_macros = "deny"
+let_underscore_must_use = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"

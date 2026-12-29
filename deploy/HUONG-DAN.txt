@@ -1,0 +1,94 @@
+OKey {version} - bộ gõ tiếng Việt cho Windows 10/11 (64-bit)
+============================================================
+
+BẮT ĐẦU
+1. Giải nén cả thư mục OKey ra máy, ví dụ vào D:\OKey. Đừng chạy ngay trong file ZIP.
+   Nên đặt trong thư mục của riêng bạn, đừng đặt ở nơi người khác dùng chung máy sửa được.
+2. Tắt bộ gõ tiếng Việt khác (UniKey, EVKey...) nếu đang chạy.
+3. Mở okey.exe. Biểu tượng OKey hiện ở khay hệ thống, cạnh đồng hồ.
+
+Lần đầu, Windows có thể hiện "Windows protected your PC" vì bản này chưa có chữ ký số.
+Hãy chỉ chạy tiếp nếu bạn nhận file này từ người bạn tin: bấm More info, rồi Run anyway.
+File .sha256 đi kèm để kiểm file ZIP còn nguyên vẹn. Trong PowerShell:
+   Get-FileHash OKey-{version}-x64.zip
+
+DÙNG
+- Chuyển Việt/Anh: Ctrl+Shift, hoặc bấm biểu tượng ở khay. Đổi phím trong Cài đặt.
+- Telex hay VNI, kiểu đặt dấu, gõ tắt, tự viết hoa: Cài đặt.
+- Chuyển mã văn bản cũ (TCVN3, VNI Windows) sang Unicode hay ngược lại, bỏ dấu, đổi hoa
+  thường: bấm phải biểu tượng ở khay, chọn Chuyển mã văn bản. Chỉ chép chữ, không giữ định dạng.
+- Khởi động cùng Windows: Cài đặt, trang Quyền & riêng tư. OKey không
+  tự bật, trừ khi quản trị viên của máy đã quyết định thay bạn.
+
+DỮ LIỆU CỦA BẠN
+- Mọi thứ nằm trong thư mục data cạnh okey.exe, mở được bằng Notepad.
+- OKey không ghi lại phím bạn gõ. OKey chỉ kết nối mạng để tìm và tải bản mới, khi bạn
+  bấm hoặc khi bạn đã bật tự kiểm tra. Phần kết nối là một chương trình riêng, okey-net.exe:
+  xoá file này thì OKey không ra mạng được nữa, mọi thứ khác vẫn chạy.
+  Xem đầy đủ ở Cài đặt, trang Quyền & riêng tư, nút Chính sách riêng tư.
+- Đừng xoá file okey.portable: nhờ nó OKey biết giữ dữ liệu trong thư mục này.
+
+CẬP NHẬT
+Bấm phải biểu tượng OKey, chọn Kiểm tra cập nhật. OKey cho bạn xem thay đổi trước, chỉ tải
+khi bạn bấm Cập nhật, và chỉ dùng bản có chữ ký đúng. Cài đặt và dữ liệu giữ nguyên.
+Nếu bản mới không chạy ổn, OKey tự quay về bản cũ.
+Nếu máy tắt đúng lúc đang cập nhật và sau đó okey.exe không mở được: mở okey.old.exe nằm
+cạnh nó, OKey sẽ đặt lại bản cũ.
+Trên USB định dạng FAT32 hoặc exFAT, OKey không tự cập nhật được: hãy tải file ZIP mới, thoát
+OKey rồi giải nén đè lên.
+
+CHUYỂN CHỖ
+Thoát OKey, dời cả thư mục, rồi mở lại. Nếu đang bật khởi động cùng Windows thì bật lại
+một lần, vì đường dẫn đã khác.
+
+GỠ
+Đóng cửa sổ Chuyển mã nếu đang mở. Cài đặt, trang Quyền & riêng tư, nút Gỡ OKey khỏi máy này.
+Sau đó xoá thư mục OKey.
+Nếu bạn chọn giữ dữ liệu: nó nằm trong thư mục data bên trong, hãy chép ra trước khi xoá.
+
+OKey là phần mềm tự do theo giấy phép GPL-3.0-or-later (LICENSE.txt), KHÔNG CÓ BẢO ĐẢM.
+Mã nguồn nằm trong file OKey-{version}-src.zip; hãy xin người đưa cho bạn file này nếu thiếu.
+
+
+OKey {version} - Vietnamese input for Windows 10/11 (64-bit)
+============================================================
+
+GETTING STARTED
+1. Extract the whole OKey folder, for example to D:\OKey. Do not start it inside the ZIP file.
+   Use a folder of your own, not one other people on this computer can change.
+2. Close other Vietnamese input methods (UniKey, EVKey...).
+3. Open okey.exe. Its icon appears in the notification area, next to the clock.
+
+The first time, Windows may say "Windows protected your PC": this version is not signed.
+Go on only if you got the file from somebody you trust: More info, then Run anyway.
+
+USE
+- Vietnamese/English: Ctrl+Shift, or click the icon. The keys can be changed in Settings.
+- Typing method, tone placement, macros, automatic capitals, language: Settings.
+- Convert old text (TCVN3, VNI Windows) to Unicode or back, remove marks, change capitals:
+  right-click the icon, Convert text. Text only, without its layout.
+- Start with Windows: Settings, Permissions & privacy. OKey never
+  turns it on by itself, unless the administrator of the computer decided so.
+
+YOUR DATA
+Everything is in the folder "data" next to okey.exe, readable with Notepad. OKey does not
+record what you type. It connects only to find and download new versions, when you click or
+after you switched on update checks. The part that connects is a program of its own,
+okey-net.exe: delete it and OKey cannot connect; everything else keeps working.
+Do not delete okey.portable.
+
+UPDATE
+Right-click the icon, Check for updates. OKey shows what changed first, downloads only after
+you click Update, and only uses a version that is rightly signed. Your settings stay. If the
+new version does not work, OKey goes back by itself. If the computer was switched off in the
+middle of an update and okey.exe does not start any more, open okey.old.exe next to it.
+On a FAT32 or exFAT stick OKey cannot update itself: download the new ZIP, exit OKey and
+extract it over the old files.
+
+REMOVE
+Close the window that converts text, if it is open. Settings, Permissions & privacy, Remove
+OKey from this computer. Then delete the folder.
+If you chose to keep your data: it is in the folder "data" inside, copy it out first.
+
+OKey is free software under the GPL-3.0-or-later (LICENSE.txt), WITHOUT ANY WARRANTY. The
+source code is in OKey-{version}-src.zip; ask whoever gave you OKey if you do not have it.

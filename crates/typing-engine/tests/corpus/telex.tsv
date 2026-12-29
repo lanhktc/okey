@@ -1,0 +1,23 @@
+# Nhóm Telex — gõ thường, dấu sau cả từ, huỷ dấu, chữ hoa
+# Nguồn (cột source): ac:<tính năng> = tiêu chí của tính năng; chinh-ta = chính tả tiếng Việt công khai.
+# Clean-room: không có ca nào lấy từ mã nguồn engine khác hay ghi là quan sát UniKey.
+id	method	style	options	keys	expected	source	note
+telex-ac-tieng-viet	telex	old	-	tieengs vieetj	tiếng việt	ac:telex-input	ví dụ trong tiêu chí
+telex-ac-undo-tone	telex	old	-	ass	as	ac:telex-input	gõ lặp phím dấu
+telex-ac-tone-after-word	telex	old	-	tieengs	tiếng	ac:telex-input	dấu gõ sau cả từ
+telex-ac-tone-mid-word	telex	old	-	tieesng	tiếng	ac:telex-input	dấu gõ giữa từ
+telex-undo-circumflex	telex	old	-	aaa	aa	ac:telex-input	transform-undo
+telex-undo-stroke	telex	old	-	ddd	dd	ac:telex-input	transform-undo
+telex-undo-w	telex	old	-	ww	w	ac:telex-input	w đứng riêng rồi huỷ
+telex-standalone-w	telex	old	-	w	ư	ac:telex-input	giả định OQ-telex-extras
+telex-uppercase-transform	telex	old	-	AS	Á	ac:telex-input	case-preserved
+telex-uppercase-word	telex	old	-	TIEENGS VIEETJ	TIẾNG VIỆT	ac:telex-input	case-preserved
+telex-remove-tone	telex	old	-	tieengsz	tiêng	ac:telex-input	remove-tone
+telex-remove-tone-none	telex	old	-	baz	baz	ac:telex-input	không có dấu để bỏ → ký tự thường
+telex-uow	telex	old	-	dduowngf	đường	chinh-ta	ươ bằng một phím w
+telex-tone-recomputed	telex	old	-	hoasn	hoán	chinh-ta	tone-recomputed
+telex-gi-tone	telex	old	-	giaf	già	chinh-ta	tone-gi-qu
+telex-qu-tone	telex	old	-	quas	quá	chinh-ta	tone-gi-qu
+telex-giua	telex	old	-	giuwax	giữa	chinh-ta	tone-gi-qu
+telex-sentence	telex	new	-	nguwowif vieetj nam ddi hojc	người việt nam đi học	chinh-ta	
+telex-undo-then-boundary	telex	old	-	ass aaa ddd.	as aa dd.	ac:telex-input	huỷ dấu rồi kết thúc từ: không tự khôi phục

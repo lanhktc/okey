@@ -1,0 +1,12 @@
+# Nhóm kiểu đặt dấu cũ/mới
+# Nguồn (cột source): ac:<tính năng> = tiêu chí của tính năng; chinh-ta = chính tả tiếng Việt công khai.
+# Clean-room: không có ca nào lấy từ mã nguồn engine khác hay ghi là quan sát UniKey.
+id	method	style	options	keys	expected	source	note
+style-ac-new	telex	new	-	hoaf thuys	hoà thuý	ac:tone-placement-style	ví dụ trong tiêu chí
+style-ac-old	telex	old	-	hoaf thuys	hòa thúy	ac:tone-placement-style	ví dụ trong tiêu chí
+style-final-same-old	telex	old	-	hoanf toans	hoàn toán	chinh-ta	tone-old-new có âm cuối
+style-final-same-new	telex	new	-	hoanf toans	hoàn toán	chinh-ta	tone-old-new có âm cuối
+style-oe-new	vni	new	-	khoe3	khoẻ	chinh-ta	
+style-oe-old	vni	old	-	khoe3	khỏe	chinh-ta	
+style-open-diphthong	telex	new	-	mias muaf muwax	mía mùa mữa	chinh-ta	tone-diphthong-open
+style-modified-vowel	telex	old	-	muoons	muốn	chinh-ta	tone-modified-vowel

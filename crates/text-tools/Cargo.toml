@@ -1,0 +1,39 @@
+[package]
+name = "text-tools"
+version = "0.1.0"
+description = "Đổi chữ thuần của OKey: bảng mã Unicode, TCVN3, VNI Windows, bỏ dấu, hoa thường; không file, không clipboard, không gọi hệ điều hành."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+# Phụ thuộc duy nhất: bảng chữ và bảng mã của typing-engine.
+[dependencies]
+typing-engine = { path = "../typing-engine", version = "0.1" }
+
+# Chỉ cho kiểm thử — không vào binary phát hành.
+[dev-dependencies]
+proptest.workspace = true
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+# The banned-API lists in clippy.toml are errors.
+disallowed_methods = "deny"
+disallowed_types = "deny"
+disallowed_macros = "deny"
+let_underscore_must_use = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"

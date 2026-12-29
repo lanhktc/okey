@@ -1,0 +1,13 @@
+# Nhóm tự viết hoa đầu câu
+# Nguồn (cột source): ac:<tính năng> = tiêu chí của tính năng; chinh-ta = chính tả tiếng Việt công khai.
+# Clean-room: không có ca nào lấy từ mã nguồn engine khác hay ghi là quan sát UniKey.
+id	method	style	options	keys	expected	source	note
+cap-ac-sentence	telex	old	cap=on	<RESET>xin chaof. banj	xin chào. Bạn	ac:auto-capitalize	ví dụ trong tiêu chí
+cap-ac-abbreviation	telex	old	cap=on	<RESET>v.v. con	v.v. con	ac:auto-capitalize	chữ viết tắt
+cap-ac-address	telex	old	cap=on	<RESET>xem a.vn. tin	xem a.vn. tin	ac:auto-capitalize	giống địa chỉ web
+cap-ac-undo	telex	old	cap=on	<RESET>het. b<BS>banj	het. bạn	ac:auto-capitalize	hoàn tác bằng Backspace
+cap-ac-excluded	telex	old	cap=on,ctx=excluded	xin chaof. banj	xin chào. bạn	ac:auto-capitalize	ứng dụng loại trừ
+cap-default-off	telex	old	-	xin chaof. banj	xin chào. bạn	ac:auto-capitalize	mặc định tắt
+cap-newline	telex	old	cap=on	<RESET>a<ENTER>banj	a\nBạn	ac:auto-capitalize	sau xuống dòng
+cap-delete-whole-word	telex	old	cap=on	<RESET>het. ab<BS><BS>banj	het. Bạn	ac:auto-capitalize	xoá hết từ đầu câu rồi gõ lại
+cap-closing-quote	telex	old	cap=on	<RESET>het." xin	het." Xin	ac:auto-capitalize	dấu đóng sau dấu chấm

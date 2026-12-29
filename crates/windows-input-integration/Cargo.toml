@@ -1,0 +1,71 @@
+[package]
+name = "windows-input-integration"
+version = "0.1.0"
+description = "Cầu nối giữa Windows và typing-engine: nhận phím toàn hệ thống, nhận biết ngữ cảnh, đưa ký tự vào ứng dụng một cách an toàn."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+# Runtime:
+# lõi thuần chỉ cần typing-engine + thiserror, biên dịch trên mọi hệ điều hành.
+[dependencies]
+typing-engine = { path = "../typing-engine", version = "0.1" }
+thiserror.workspace = true
+
+# Chỉ trên Windows: lớp infrastructure::win32.
+# DANH SÁCH TÍNH NĂNG ĐƯỢC PHÉP — kiểm bằng tests/feature_allowlist.rs.
+# Thêm tính năng phải sửa đồng thời danh sách trong test đó, kèm lý do (điểm review bắt buộc).
+# Cấm: Win32_Networking*, Win32_Web*, Networking*, Web*, Win32_System_RemoteDesktop.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = [
+    "Win32_Foundation",                 # HWND, BOOL, HANDLE, CloseHandle
+    "Win32_UI_Input_KeyboardAndMouse",  # SendInput, GetAsyncKeyState, GetLastInputInfo, GetKeyboardLayoutList
+    "Win32_UI_WindowsAndMessaging",     # SetWindowsHookExW, vòng thông điệp, GetGUIThreadInfo, timer
+    "Win32_UI_Accessibility",           # SetWinEventHook (đổi tiền cảnh / tiêu điểm)
+    "Win32_System_Threading",           # OpenProcess, QueryFullProcessImageNameW, OpenProcessToken, ưu tiên luồng, working set
+    "Win32_Security",                   # GetTokenInformation (integrity level)
+    "Win32_UI_Shell",                   # SHQueryUserNotificationState (toàn màn hình / trình chiếu)
+    "Win32_Graphics_Gdi",               # MonitorFromWindow, GetMonitorInfoW (cửa sổ phủ kín màn hình)
+    "Win32_System_Registry",            # RegGetValueW — chỉ đọc HKCU\Keyboard Layout\Toggle
+    "Win32_System_Performance",         # QueryPerformanceCounter (ngân sách 5 ms)
+    "Win32_System_SystemInformation",   # GetTickCount (watchdog, cùng thang với GetLastInputInfo)
+] }
+# Chỉ cho UI Automation (COM) trên luồng ngữ cảnh.
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_System_Com",
+    "Win32_UI_Accessibility",
+] }
+
+# Chỉ cho kiểm thử — không vào binary phát hành.
+[dev-dependencies]
+proptest.workspace = true
+
+[lints.rust]
+# Lõi không có unsafe; chỉ module infrastructure::win32 được #[allow(unsafe_code)].
+unsafe_code = "deny"
+missing_docs = "warn"
+
+[lints.clippy]
+# Danh sách API cấm trong clippy.toml là lỗi; lớp win32 chỉ được #[allow] từng chỗ có lý do.
+disallowed_methods = "deny"
+disallowed_types = "deny"
+disallowed_macros = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"
+undocumented_unsafe_blocks = "deny"
+
+[[bench]]
+name = "keystroke_latency"
+harness = false

@@ -1,0 +1,64 @@
+# Cargo workspace của OKey
+# Mỗi Unit một crate dưới crates/<unit-name>.
+[workspace]
+resolver = "3"
+members = [
+    "crates/typing-engine",
+    "crates/text-tools",
+    "crates/lunar-calendar",
+    "crates/ads-licensing",
+    "crates/windows-input-integration",
+    "crates/desktop-shell",
+    "crates/privacy-permissions",
+    "crates/software-update",
+    "crates/okey-net",
+    "crates/okey",
+]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.100.1"
+# Mã nguồn mở.
+license = "GPL-3.0-or-later"
+publish = false
+
+# Danh sách phụ thuộc được phép.
+# Thêm phụ thuộc mới phải sửa ADR tương ứng.
+[workspace.dependencies]
+zeroize = { version = "1.8", default-features = false, features = ["alloc"] }
+thiserror = "2"
+proptest = "1"
+unicode-normalization = "0.1"
+criterion = { version = "0.8", default-features = false }
+# Chỉ crate desktop-shell: đọc file cấu hình. `serde` ở đây chỉ là serde_core, không có serde_derive:
+# giải mã từng mục bằng tay để một giá trị lạ chỉ làm mục đó về mặc định.
+toml = { version = "1.2", default-features = false, features = ["std", "serde", "parse"] }
+# Chỉ software-update: xác minh gói cập nhật. `minisign` chỉ để ký trong test.
+minisign-verify = "0.2"
+sha2 = { version = "0.11", default-features = false }
+minisign = "0.7"
+# Chỉ windows-input-integration và desktop-shell, chỉ trên Windows. Tính năng được bật ở Cargo.toml của crate theo danh sách cho phép (có test kiểm).
+windows-sys = "0.101"
+windows = "0.61"
+# Đi kèm `windows` để viết đối tượng COM (kéo-thả của widget), quyết định 1.
+windows-core = "0.61"
+
+# Bản phát hành ưu tiên dung lượng.
+# opt-level tạm đặt "s"; chốt "s" / "z" / "3" theo số đo.
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+# Số dòng mã nằm ở file .pdb riêng, không vào file chạy: deploy/package.ps1 đổi thành bản đồ để tra
+# okey.exe+<hex> trong báo lỗi.
+debug = "line-tables-only"
+
+# Chỉ để test chạy nhanh: kiểm chữ ký không tối ưu mất hàng chục mili giây mỗi lần.
+[profile.dev.package.minisign-verify]
+opt-level = 3
+[profile.dev.package.minisign]
+opt-level = 3
+[profile.dev.package.sha2]
+opt-level = 3

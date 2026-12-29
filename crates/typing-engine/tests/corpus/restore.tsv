@@ -1,0 +1,9 @@
+# Nhóm tự khôi phục
+# Nguồn (cột source): ac:<tính năng> = tiêu chí của tính năng; chinh-ta = chính tả tiếng Việt công khai.
+# Clean-room: không có ca nào lấy từ mã nguồn engine khác hay ghi là quan sát UniKey.
+id	method	style	options	keys	expected	source	note
+restore-ac-text	telex	old	-	text the	text the	ac:auto-restore	ví dụ trong tiêu chí (dấu cách)
+restore-ac-valid-kept	telex	old	-	tieengs nhes	tiếng nhé	ac:auto-restore	từ hợp lệ giữ nguyên
+restore-ac-off	telex	old	restore=off	text the	tẽt the	ac:auto-restore	tắt thì không khôi phục
+restore-punctuation	telex	old	-	next.	next.	ac:auto-restore	kết thúc từ bằng dấu câu
+restore-w-word	telex	old	-	windows.	windows.	ac:auto-restore	w đầu từ rồi khôi phục

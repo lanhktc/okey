@@ -1,0 +1,67 @@
+# Danh sách API cấm của okey-net: không file, không registry,
+# không tạo tiến trình, không luồng. Chỉ main.rs đọc tham số và ghi đầu ra (có #[allow] kèm lý do).
+# Áp cho mọi target của crate khi chạy `cargo clippy --all-targets`.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true
+
+disallowed-types = [
+    { path = "std::fs::File", reason = "okey-net không I/O" },
+    { path = "std::fs::OpenOptions", reason = "okey-net không I/O" },
+    { path = "std::net::TcpStream", reason = "okey-net không dùng mạng" },
+    { path = "std::net::TcpListener", reason = "okey-net không dùng mạng" },
+    { path = "std::net::UdpSocket", reason = "okey-net không dùng mạng" },
+    { path = "std::process::Command", reason = "okey-net không tạo tiến trình" },
+    { path = "std::time::SystemTime", reason = "okey-net không đọc thời gian thực (bên gọi đưa vào qua port)" },
+    { path = "std::time::Instant", reason = "okey-net không đọc thời gian thực (bên gọi đưa vào qua port)" },
+    { path = "std::io::Stdout", reason = "okey-net không in console" },
+    { path = "std::io::Stderr", reason = "okey-net không in console" },
+    { path = "std::io::Stdin", reason = "okey-net không đọc console" },
+    { path = "std::process::Child", reason = "okey-net không tạo tiến trình" },
+    { path = "std::process::Stdio", reason = "okey-net không tạo tiến trình" },
+    { path = "std::thread::Builder", reason = "okey-net không tạo luồng" },
+]
+
+disallowed-methods = [
+    { path = "std::fs::read", reason = "okey-net không I/O" },
+    { path = "std::fs::read_to_string", reason = "okey-net không I/O" },
+    { path = "std::fs::write", reason = "okey-net không I/O" },
+    { path = "std::fs::read_dir", reason = "okey-net không I/O" },
+    { path = "std::fs::create_dir", reason = "okey-net không I/O" },
+    { path = "std::fs::create_dir_all", reason = "okey-net không I/O" },
+    { path = "std::fs::remove_file", reason = "okey-net không I/O" },
+    { path = "std::fs::copy", reason = "okey-net không I/O" },
+    { path = "std::fs::metadata", reason = "okey-net không I/O" },
+    { path = "std::fs::rename", reason = "okey-net không I/O" },
+    { path = "std::fs::remove_dir_all", reason = "okey-net không I/O" },
+    { path = "std::fs::hard_link", reason = "okey-net không I/O" },
+    { path = "std::env::vars_os", reason = "okey-net không đọc biến môi trường" },
+    { path = "std::env::args_os", reason = "okey-net không đọc tham số tiến trình" },
+    { path = "std::env::remove_var", reason = "okey-net không sửa môi trường" },
+    { path = "std::env::temp_dir", reason = "okey-net không I/O" },
+    { path = "std::env::home_dir", reason = "okey-net không I/O" },
+    { path = "std::env::var", reason = "okey-net không đọc biến môi trường" },
+    { path = "std::env::var_os", reason = "okey-net không đọc biến môi trường" },
+    { path = "std::env::vars", reason = "okey-net không đọc biến môi trường" },
+    { path = "std::env::args", reason = "okey-net không đọc tham số tiến trình" },
+    { path = "std::env::set_var", reason = "okey-net không sửa môi trường" },
+    { path = "std::env::current_dir", reason = "okey-net không I/O" },
+    { path = "std::io::stdout", reason = "okey-net không in console" },
+    { path = "std::io::stderr", reason = "okey-net không in console" },
+    { path = "std::io::stdin", reason = "okey-net không đọc console" },
+    { path = "std::process::exit", reason = "okey-net không điều khiển tiến trình" },
+    { path = "std::process::abort", reason = "okey-net không điều khiển tiến trình" },
+    { path = "std::thread::spawn", reason = "okey-net không tạo luồng" },
+    { path = "std::thread::sleep", reason = "okey-net không chờ" },
+    { path = "std::time::Instant::now", reason = "okey-net tất định" },
+    { path = "std::time::SystemTime::now", reason = "okey-net tất định" },
+]
+
+disallowed-macros = [
+    { path = "std::println", reason = "okey-net không in console, không log" },
+    { path = "std::eprintln", reason = "okey-net không in console, không log" },
+    { path = "std::print", reason = "okey-net không in console, không log" },
+    { path = "std::eprint", reason = "okey-net không in console, không log" },
+    { path = "std::dbg", reason = "okey-net không in console, không log" },
+]

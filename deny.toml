@@ -1,0 +1,95 @@
+# cargo-deny
+# Chạy: `cargo deny check` (advisories + bans + licenses + sources).
+
+[graph]
+all-features = true
+
+[advisories]
+yanked = "deny"
+
+[licenses]
+# Giấy phép tương thích GPL-3.0-or-later. Không có trong danh sách → bị từ chối, gồm GPL-2.0-only, AGPL,
+# giấy phép độc quyền hoặc không xác định.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "MPL-2.0",
+    "LGPL-3.0-only",
+    "LGPL-3.0-or-later",
+    "GPL-3.0-only",
+    "GPL-3.0-or-later",
+]
+confidence-threshold = 0.9
+# Danh sách trên là chính sách của dự án, không phải mọi giấy phép đều đang được dùng.
+unused-allowed-license = "allow"
+# Crate của chính workspace (publish = false, GPL-3.0-or-later) không cần kiểm.
+private = { ignore = true }
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# Engine không log: cấm crate log/tracing/telemetry ở mọi nơi trong
+# cây phụ thuộc (kể cả phụ thuộc dev — chặt hơn ADR yêu cầu).
+deny = [
+    { crate = "log", wrappers = [] },
+    { crate = "tracing", wrappers = [] },
+    { crate = "tracing-core", wrappers = [] },
+    { crate = "env_logger", wrappers = [] },
+    { crate = "slog", wrappers = [] },
+    { crate = "log4rs", wrappers = [] },
+    { crate = "fern", wrappers = [] },
+    { crate = "sentry", wrappers = [] },
+    # Không mạng: không crate nào, kể cả `software-update` và `okey-net`,
+    # được dùng thư viện HTTP, socket, async runtime, TLS hay WebSocket. `okey-net` kết nối bằng WinHTTP
+    # của Windows.
+    { crate = "reqwest", wrappers = [] },
+    { crate = "hyper", wrappers = [] },
+    { crate = "hyper-util", wrappers = [] },
+    { crate = "ureq", wrappers = [] },
+    { crate = "isahc", wrappers = [] },
+    { crate = "curl", wrappers = [] },
+    { crate = "curl-sys", wrappers = [] },
+    { crate = "attohttpc", wrappers = [] },
+    { crate = "minreq", wrappers = [] },
+    { crate = "surf", wrappers = [] },
+    { crate = "h2", wrappers = [] },
+    # Ngoại lệ chỉ có trên giấy: `minisign` (chỉ để ký trong test) → getrandom → js-sys, và js-sys chỉ
+    # kéo tokio khi dựng cho emscripten. OKey chỉ dựng cho Windows; không bản dựng nào có tokio.
+    { crate = "tokio", wrappers = ["js-sys"] },
+    { crate = "async-std", wrappers = [] },
+    { crate = "smol", wrappers = [] },
+    { crate = "async-io", wrappers = [] },
+    { crate = "mio", wrappers = [] },
+    { crate = "socket2", wrappers = [] },
+    { crate = "rustls", wrappers = [] },
+    { crate = "tokio-rustls", wrappers = [] },
+    { crate = "native-tls", wrappers = [] },
+    { crate = "openssl", wrappers = [] },
+    { crate = "openssl-sys", wrappers = [] },
+    { crate = "tungstenite", wrappers = [] },
+    { crate = "tokio-tungstenite", wrappers = [] },
+    { crate = "ws", wrappers = [] },
+    { crate = "quinn", wrappers = [] },
+    { crate = "async-net", wrappers = [] },
+    { crate = "hickory-resolver", wrappers = [] },
+    { crate = "hickory-proto", wrappers = [] },
+    { crate = "trust-dns-resolver", wrappers = [] },
+    { crate = "trust-dns-proto", wrappers = [] },
+    # Máy chủ HTTP: không Unit nào được mở cổng nghe.
+    { crate = "tiny_http", wrappers = [] },
+    { crate = "axum", wrappers = [] },
+    { crate = "actix-web", wrappers = [] },
+    { crate = "warp", wrappers = [] },
+    # cargo-deny không thấy tính năng của `windows-sys`: chỉ `okey-net` được bật `Win32_Networking*`,
+    # kiểm bằng crates/okey-net/tests/only_this_program_connects.rs.
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

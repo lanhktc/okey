@@ -1,0 +1,90 @@
+# Danh sách API cấm của crate OKey (composition root),
+# cùng danh sách với windows-input-integration. Chỉ infrastructure::storage (file) và infrastructure::win32 được #[allow] từng chỗ, có reason.
+# Áp cho mọi target của crate (lib, test, bench) khi chạy `cargo clippy --all-targets`.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true
+
+disallowed-types = [
+    { path = "std::fs::File", reason = "desktop-shell (lõi) không I/O" },
+    { path = "std::fs::OpenOptions", reason = "desktop-shell (lõi) không I/O" },
+    { path = "std::net::TcpStream", reason = "desktop-shell (lõi) không dùng mạng" },
+    { path = "std::net::TcpListener", reason = "desktop-shell (lõi) không dùng mạng" },
+    { path = "std::net::UdpSocket", reason = "desktop-shell (lõi) không dùng mạng" },
+    { path = "std::process::Command", reason = "desktop-shell (lõi) không tạo tiến trình" },
+    { path = "std::time::SystemTime", reason = "lõi desktop-shell tất định (hẹn giờ do lớp Win32 đưa vào), không đọc thời gian thực" },
+    { path = "std::time::Instant", reason = "lõi desktop-shell tất định (hẹn giờ do lớp Win32 đưa vào), không đọc thời gian thực" },
+    { path = "std::io::Stdout", reason = "desktop-shell (lõi) không in console" },
+    { path = "std::io::Stderr", reason = "desktop-shell (lõi) không in console" },
+    { path = "std::io::Stdin", reason = "desktop-shell (lõi) không đọc console" },
+    { path = "std::process::Child", reason = "desktop-shell (lõi) không tạo tiến trình" },
+    { path = "std::process::Stdio", reason = "desktop-shell (lõi) không tạo tiến trình" },
+    { path = "std::thread::Builder", reason = "lõi không tạo luồng; chỉ infrastructure::win32 được tạo luồng (có #[allow] + lý do)" },
+]
+
+disallowed-methods = [
+    # Least privilege: OKey never starts
+    # programs, never asks for elevation, never changes token privileges.
+    { path = "windows_sys::Win32::UI::Shell::ShellExecuteW", reason = "không nâng quyền, không chạy chương trình khác" },
+    { path = "windows_sys::Win32::UI::Shell::ShellExecuteExW", reason = "không nâng quyền (runas)" },
+    { path = "windows_sys::Win32::UI::Shell::ShellExecuteA", reason = "không nâng quyền, không chạy chương trình khác" },
+    { path = "windows_sys::Win32::UI::Shell::ShellExecuteExA", reason = "không nâng quyền (runas)" },
+    { path = "windows_sys::Win32::System::Threading::CreateProcessW", reason = "không tạo tiến trình" },
+    { path = "windows_sys::Win32::System::Threading::CreateProcessA", reason = "không tạo tiến trình" },
+    { path = "windows_sys::Win32::System::Threading::CreateProcessAsUserW", reason = "không tạo tiến trình với token khác" },
+    { path = "windows_sys::Win32::System::Threading::CreateProcessWithTokenW", reason = "không tạo tiến trình" },
+    { path = "windows_sys::Win32::System::Threading::CreateProcessWithLogonW", reason = "không tạo tiến trình" },
+    { path = "windows_sys::Win32::System::Threading::WinExec", reason = "không tạo tiến trình" },
+    { path = "windows_sys::Win32::System::Registry::RegSetValueExW", reason = "registry chỉ đọc" },
+    { path = "windows_sys::Win32::System::Registry::RegSetKeyValueW", reason = "registry chỉ đọc" },
+    { path = "windows_sys::Win32::System::Registry::RegCreateKeyExW", reason = "registry chỉ đọc" },
+    { path = "windows_sys::Win32::System::Registry::RegDeleteValueW", reason = "registry chỉ đọc" },
+    { path = "windows_sys::Win32::System::Registry::RegDeleteKeyExW", reason = "registry chỉ đọc" },
+    { path = "windows_sys::Win32::System::Registry::RegDeleteTreeW", reason = "registry chỉ đọc" },
+    { path = "windows::Win32::UI::Shell::ShellExecuteW", reason = "không mở gì ngoài opener.rs", allow-invalid = true },
+    { path = "windows::Win32::UI::Shell::ShellExecuteExW", reason = "không mở gì ngoài opener.rs", allow-invalid = true },
+    { path = "windows::Win32::UI::Shell::ShellExecuteA", reason = "không mở gì ngoài opener.rs", allow-invalid = true },
+    { path = "windows::Win32::UI::Shell::ShellExecuteExA", reason = "không mở gì ngoài opener.rs", allow-invalid = true },
+    { path = "windows_sys::Win32::Security::AdjustTokenPrivileges", reason = "không đổi đặc quyền token" },
+    { path = "std::fs::read", reason = "desktop-shell (lõi) không I/O" },
+    { path = "std::fs::read_to_string", reason = "desktop-shell (lõi) không I/O" },
+    { path = "std::fs::write", reason = "desktop-shell (lõi) không I/O" },
+    { path = "std::fs::read_dir", reason = "desktop-shell (lõi) không I/O" },
+    { path = "std::fs::create_dir", reason = "desktop-shell (lõi) không I/O" },
+    { path = "std::fs::create_dir_all", reason = "desktop-shell (lõi) không I/O" },
+    { path = "std::fs::remove_file", reason = "desktop-shell (lõi) không I/O" },
+    { path = "std::fs::copy", reason = "desktop-shell (lõi) không I/O" },
+    { path = "std::fs::metadata", reason = "desktop-shell (lõi) không I/O" },
+    { path = "std::fs::rename", reason = "desktop-shell (lõi) không I/O" },
+    { path = "std::fs::remove_dir_all", reason = "desktop-shell (lõi) không I/O" },
+    { path = "std::fs::hard_link", reason = "desktop-shell (lõi) không I/O" },
+    { path = "std::env::vars_os", reason = "desktop-shell (lõi) không đọc biến môi trường" },
+    { path = "std::env::args_os", reason = "desktop-shell (lõi) không đọc tham số tiến trình" },
+    { path = "std::env::remove_var", reason = "desktop-shell (lõi) không sửa môi trường" },
+    { path = "std::env::temp_dir", reason = "desktop-shell (lõi) không I/O" },
+    { path = "std::env::home_dir", reason = "desktop-shell (lõi) không I/O" },
+    { path = "std::env::var", reason = "desktop-shell (lõi) không đọc biến môi trường" },
+    { path = "std::env::var_os", reason = "desktop-shell (lõi) không đọc biến môi trường" },
+    { path = "std::env::vars", reason = "desktop-shell (lõi) không đọc biến môi trường" },
+    { path = "std::env::args", reason = "desktop-shell (lõi) không đọc tham số tiến trình" },
+    { path = "std::env::set_var", reason = "desktop-shell (lõi) không sửa môi trường" },
+    { path = "std::env::current_dir", reason = "desktop-shell (lõi) không I/O" },
+    { path = "std::io::stdout", reason = "desktop-shell (lõi) không in console" },
+    { path = "std::io::stderr", reason = "desktop-shell (lõi) không in console" },
+    { path = "std::io::stdin", reason = "desktop-shell (lõi) không đọc console" },
+    { path = "std::process::exit", reason = "desktop-shell (lõi) không điều khiển tiến trình" },
+    { path = "std::process::abort", reason = "desktop-shell (lõi) không điều khiển tiến trình" },
+    { path = "std::thread::spawn", reason = "lõi không tạo luồng; chỉ infrastructure::win32 được tạo luồng (có #[allow] + lý do)" },
+    { path = "std::thread::sleep", reason = "desktop-shell (lõi) không chờ" },
+    { path = "std::time::Instant::now", reason = "lõi desktop-shell tất định (hẹn giờ do lớp Win32 đưa vào)" },
+    { path = "std::time::SystemTime::now", reason = "lõi desktop-shell tất định (hẹn giờ do lớp Win32 đưa vào)" },
+]
+
+disallowed-macros = [
+    { path = "std::println", reason = "desktop-shell (lõi) không in console, không log" },
+    { path = "std::eprintln", reason = "desktop-shell (lõi) không in console, không log" },
+    { path = "std::print", reason = "desktop-shell (lõi) không in console, không log" },
+    { path = "std::eprint", reason = "desktop-shell (lõi) không in console, không log" },
+    { path = "std::dbg", reason = "desktop-shell (lõi) không in console, không log" },
+]

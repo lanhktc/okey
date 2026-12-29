@@ -1,0 +1,45 @@
+[package]
+name = "typing-engine"
+version = "0.1.0"
+description = "Lõi gõ tiếng Việt thuần logic (Telex, VNI): tín hiệu vào → quyết định; không I/O, không log."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+# Runtime: chỉ zeroize.
+# Biên dịch: thiserror.
+[dependencies]
+zeroize.workspace = true
+thiserror.workspace = true
+
+# Chỉ cho kiểm thử — không vào binary phát hành.
+[dev-dependencies]
+proptest.workspace = true
+unicode-normalization.workspace = true
+criterion.workspace = true
+
+[[bench]]
+name = "keystroke"
+harness = false
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+# the banned-API lists in clippy.toml are errors, not warnings.
+disallowed_methods = "deny"
+disallowed_types = "deny"
+disallowed_macros = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"

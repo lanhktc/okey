@@ -1,0 +1,39 @@
+[package]
+name = "ads-licensing"
+version = "0.1.0"
+description = "Nội dung nhà tài trợ đóng gói sẵn của OKey: thuần logic, không mạng, không I/O, không log."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+# Runtime: chỉ thiserror (kiểu lỗi). Phần license (ed25519-dalek, zeroize) đã gỡ —
+# modification 20261218-1453.
+[dependencies]
+thiserror.workspace = true
+
+# Chỉ cho kiểm thử — không vào binary phát hành.
+[dev-dependencies]
+proptest.workspace = true
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+# the banned-API lists in clippy.toml are errors.
+disallowed_methods = "deny"
+disallowed_types = "deny"
+disallowed_macros = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"

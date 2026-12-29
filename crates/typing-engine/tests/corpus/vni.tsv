@@ -1,0 +1,13 @@
+# Nhóm VNI
+# Nguồn (cột source): ac:<tính năng> = tiêu chí của tính năng; chinh-ta = chính tả tiếng Việt công khai.
+# Clean-room: không có ca nào lấy từ mã nguồn engine khác hay ghi là quan sát UniKey.
+id	method	style	options	keys	expected	source	note
+vni-ac-tieng-viet	vni	old	-	tie6ng1 vie65t	tiếng việt	ac:vni-input	ví dụ trong tiêu chí
+vni-ac-d9	vni	old	-	d9	đ	ac:vni-input	ví dụ trong tiêu chí
+vni-undo-tone	vni	old	-	a11	a1	ac:vni-input	transform-undo
+vni-remove-tone	vni	old	-	a10	a	ac:vni-input	remove-tone
+vni-horn-pair	vni	old	-	ngu7o7i2	người	chinh-ta	
+vni-breve	vni	old	-	tra8ng	trăng	chinh-ta	
+vni-tone-before-mark	vni	old	-	vie5t6	việt	chinh-ta	tone-recomputed
+vni-uppercase	vni	old	-	VIE65T	VIỆT	ac:vni-input	case-preserved
+vni-undo-then-boundary	vni	old	-	a11 d99.	a1 d9.	ac:vni-input	huỷ dấu rồi kết thúc từ: không tự khôi phục

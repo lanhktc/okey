@@ -1,0 +1,10 @@
+# Nhóm kiểm tra chính tả
+# Nguồn (cột source): ac:<tính năng> = tiêu chí của tính năng; chinh-ta = chính tả tiếng Việt công khai.
+# Clean-room: không có ca nào lấy từ mã nguồn engine khác hay ghi là quan sát UniKey.
+id	method	style	options	keys	expected	source	note
+spell-on-stop-final	telex	old	restore=off	tacf	tacf	ac:spell-check	âm cuối tắc chỉ nhận sắc/nặng
+spell-off-stop-final	telex	old	spell=off,restore=off	tacf	tàc	ac:spell-check	tắt kiểm tra thì không chặn
+spell-on-initial-k	telex	old	restore=off	kas	kas	ac:spell-check	syllable-initial
+spell-off-initial-k	telex	old	spell=off,restore=off	kas	ká	ac:spell-check	
+spell-frozen-english	telex	old	restore=off	class	class	ac:spell-check	frozen-literal
+spell-valid-kept	telex	old	restore=off	nghieengs	nghiếng	chinh-ta	

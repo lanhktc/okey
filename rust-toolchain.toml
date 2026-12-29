@@ -1,0 +1,6 @@
+# Ghim phiên bản Rust stable.
+# Nâng phiên bản là một thay đổi có chủ đích.
+[toolchain]
+channel = "1.100.1"
+components = ["rustfmt", "clippy", "llvm-tools-preview"]
+profile = "minimal"

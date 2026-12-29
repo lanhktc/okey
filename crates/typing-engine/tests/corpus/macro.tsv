@@ -1,0 +1,10 @@
+# Nhóm gõ tắt (bảng: vn → Việt Nam, hn → Hà Nội, đt → điện thoại)
+# Nguồn (cột source): ac:<tính năng> = tiêu chí của tính năng; chinh-ta = chính tả tiếng Việt công khai.
+# Clean-room: không có ca nào lấy từ mã nguồn engine khác hay ghi là quan sát UniKey.
+id	method	style	options	keys	expected	source	note
+macro-ac-vn	telex	old	macro=on	vn nhes	Việt Nam nhé	ac:macro-expansion	ví dụ trong tiêu chí
+macro-ac-english	telex	old	macro=on,macro_en=on,mode=en	vn now	Việt Nam now	ac:macro-expansion	chế độ Anh + tuỳ chọn
+macro-ac-whole-word	telex	old	macro=on	vnexpress.	vnexpress.	ac:macro-expansion	macro-whole-word
+macro-english-off	telex	old	macro=on,mode=en	vn now	vn now	ac:macro-expansion	macro-english-mode
+macro-transformed-key	telex	old	macro=on	ddt.	điện thoại.	ac:macro-expansion	giả định OQ-macro-match-basis
+macro-uppercase	telex	old	macro=on	VN.	VIỆT NAM.	ac:macro-expansion	giả định OQ-macro-case

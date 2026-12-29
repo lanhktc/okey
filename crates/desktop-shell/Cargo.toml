@@ -1,0 +1,96 @@
+[package]
+name = "desktop-shell"
+version = "0.1.0"
+description = "Vỏ ứng dụng của OKey: khay hệ thống, cửa sổ cài đặt Việt/Anh, lưu cấu hình, chỉ một bản chạy."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+# Runtime: lõi biên dịch trên mọi hệ điều hành.
+[dependencies]
+typing-engine = { path = "../typing-engine", version = "0.1" }
+windows-input-integration = { path = "../windows-input-integration", version = "0.1" }
+ads-licensing = { path = "../ads-licensing", version = "0.1" }
+privacy-permissions = { path = "../privacy-permissions", version = "0.1" }
+software-update = { path = "../software-update", version = "0.1" }
+# Chỉ tiến trình của cửa sổ Chuyển mã gọi tới.
+text-tools = { path = "../text-tools", version = "0.1" }
+# Ngày âm ở dòng đầu widget.
+lunar-calendar = { path = "../lunar-calendar", version = "0.1" }
+thiserror.workspace = true
+toml.workspace = true
+
+# Chỉ trên Windows: lớp infrastructure::win32.
+# DANH SÁCH TÍNH NĂNG ĐƯỢC PHÉP — kiểm bằng tests/feature_allowlist.rs.
+# Thêm tính năng phải sửa đồng thời danh sách trong test đó, kèm lý do (điểm review bắt buộc).
+# Cấm: Win32_Networking*, Win32_Web*, Networking*, Web*, Win32_System_RemoteDesktop.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = [
+    "Win32_Foundation",                     # HWND, CloseHandle, GetLastError
+    "Win32_Graphics_Dwm",                   # DwmSetWindowAttribute — bo góc khung widget (Windows 11)
+    "Win32_Graphics_Gdi",                   # font, vẽ biểu tượng, màn hình
+    "Win32_Security",                       # kiểu tham số của CreateMutexW
+    "Win32_Storage_FileSystem",             # ReplaceFileW
+    "Win32_System_Com",                     # CoTaskMemFree (trả bộ nhớ của SHGetKnownFolderPath)
+    "Win32_System_DataExchange",            # RegisterClipboardFormatW — tên định dạng của địa chỉ web khi kéo-thả; clipboard, chỉ ở clipboard.rs (tiến trình của cửa sổ Chuyển mã)
+    "Win32_System_Diagnostics_Debug",       # SetErrorMode — Windows không lưu bộ nhớ của OKey khi dừng đột ngột; MessageBeep — tiếng báo hết giờ
+    "Win32_System_Diagnostics_ToolHelp",    # tên tiến trình đang chạy (cảnh báo bộ gõ khác)
+    "Win32_System_Kernel",                  # chỉ kiểu dữ liệu của SetUnhandledExceptionFilter — ghi crash.txt khi bị lỗi
+    "Win32_System_LibraryLoader",           # GetModuleHandleW
+    "Win32_System_Memory",                  # GlobalLock — đọc khối dữ liệu của mục được thả và của clipboard
+    "Win32_System_Registry",                # đọc nền sáng/tối, chính sách quản trị; ghi duy nhất mục khởi động, cần giấy phép (startup.rs)
+    "Win32_System_SystemInformation",       # GetLocalTime — giờ trong nhật ký hoạt động và ở dòng đầu widget; GetTickCount64 — hẹn giờ
+    "Win32_System_Threading",               # CreateMutexW (một phiên bản), cắt working set
+    "Win32_System_Time",                    # GetTimeZoneInformation — múi giờ trong nhật ký hoạt động
+    "Win32_UI_Accessibility",               # chỉ kiểu HIGHCONTRASTW — hỏi Windows có bật tương phản cao
+    "Win32_UI_Controls",                    # hằng số điều khiển chuẩn
+    "Win32_UI_Controls_Dialogs",            # GetSaveFileNameW — chọn nơi xuất nhật ký, chỉ ở tiến trình phụ
+    "Win32_UI_HiDpi",                       # DPI theo từng màn hình
+    "Win32_UI_Input_Ime",                   # ImmDisableIME — không nạp IME cho cửa sổ của OKey (giữ số handle)
+    "Win32_UI_Input_KeyboardAndMouse",      # SetFocus, EnableWindow
+    "Win32_UI_Shell",                       # Shell_NotifyIconW, SHGetKnownFolderPath
+    "Win32_UI_WindowsAndMessaging",         # cửa sổ, menu, thông điệp, timer
+] }
+# Chỉ cho COM: nhận kéo-thả OLE khi widget được ghim, đọc file .lnk một lần lúc thả.
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",                   # kiểu trong STGMEDIUM
+    "Win32_Storage_FileSystem",             # kiểu tham số của IShellLinkW::GetPath
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",   # kiểu trong STGMEDIUM
+    "Win32_System_Ole",
+    "Win32_System_SystemServices",
+    "Win32_UI_Shell",
+] }
+windows-core.workspace = true
+
+# Chỉ cho kiểm thử — không vào binary phát hành.
+[dev-dependencies]
+proptest.workspace = true
+# Ký bản phát hành giả bằng khoá sinh trong test (tests/updates.rs).
+minisign.workspace = true
+sha2.workspace = true
+
+[lints.rust]
+# Lõi không có unsafe; chỉ module infrastructure::win32 được #[allow(unsafe_code)].
+unsafe_code = "deny"
+missing_docs = "warn"
+
+[lints.clippy]
+disallowed_methods = "deny"
+disallowed_types = "deny"
+disallowed_macros = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"
+undocumented_unsafe_blocks = "deny"

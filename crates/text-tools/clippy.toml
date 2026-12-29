@@ -1,0 +1,67 @@
+# Danh sách API cấm của text-tools.
+# Lõi thuần: không file, mạng, tiến trình, biến môi trường, thời gian thực, in console, luồng.
+# Áp cho mọi target của crate (lib, test, bench) khi chạy `cargo clippy --all-targets`.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true
+
+disallowed-types = [
+    { path = "std::fs::File", reason = "text-tools không I/O" },
+    { path = "std::fs::OpenOptions", reason = "text-tools không I/O" },
+    { path = "std::net::TcpStream", reason = "text-tools không dùng mạng" },
+    { path = "std::net::TcpListener", reason = "text-tools không dùng mạng" },
+    { path = "std::net::UdpSocket", reason = "text-tools không dùng mạng" },
+    { path = "std::process::Command", reason = "text-tools không tạo tiến trình" },
+    { path = "std::time::SystemTime", reason = "text-tools không đọc thời gian thực (bên gọi đưa vào qua port)" },
+    { path = "std::time::Instant", reason = "text-tools không đọc thời gian thực (bên gọi đưa vào qua port)" },
+    { path = "std::io::Stdout", reason = "text-tools không in console" },
+    { path = "std::io::Stderr", reason = "text-tools không in console" },
+    { path = "std::io::Stdin", reason = "text-tools không đọc console" },
+    { path = "std::process::Child", reason = "text-tools không tạo tiến trình" },
+    { path = "std::process::Stdio", reason = "text-tools không tạo tiến trình" },
+    { path = "std::thread::Builder", reason = "text-tools không tạo luồng" },
+]
+
+disallowed-methods = [
+    { path = "std::fs::read", reason = "text-tools không I/O" },
+    { path = "std::fs::read_to_string", reason = "text-tools không I/O" },
+    { path = "std::fs::write", reason = "text-tools không I/O" },
+    { path = "std::fs::read_dir", reason = "text-tools không I/O" },
+    { path = "std::fs::create_dir", reason = "text-tools không I/O" },
+    { path = "std::fs::create_dir_all", reason = "text-tools không I/O" },
+    { path = "std::fs::remove_file", reason = "text-tools không I/O" },
+    { path = "std::fs::copy", reason = "text-tools không I/O" },
+    { path = "std::fs::metadata", reason = "text-tools không I/O" },
+    { path = "std::fs::rename", reason = "text-tools không I/O" },
+    { path = "std::fs::remove_dir_all", reason = "text-tools không I/O" },
+    { path = "std::fs::hard_link", reason = "text-tools không I/O" },
+    { path = "std::env::vars_os", reason = "text-tools không đọc biến môi trường" },
+    { path = "std::env::args_os", reason = "text-tools không đọc tham số tiến trình" },
+    { path = "std::env::remove_var", reason = "text-tools không sửa môi trường" },
+    { path = "std::env::temp_dir", reason = "text-tools không I/O" },
+    { path = "std::env::home_dir", reason = "text-tools không I/O" },
+    { path = "std::env::var", reason = "text-tools không đọc biến môi trường" },
+    { path = "std::env::var_os", reason = "text-tools không đọc biến môi trường" },
+    { path = "std::env::vars", reason = "text-tools không đọc biến môi trường" },
+    { path = "std::env::args", reason = "text-tools không đọc tham số tiến trình" },
+    { path = "std::env::set_var", reason = "text-tools không sửa môi trường" },
+    { path = "std::env::current_dir", reason = "text-tools không I/O" },
+    { path = "std::io::stdout", reason = "text-tools không in console" },
+    { path = "std::io::stderr", reason = "text-tools không in console" },
+    { path = "std::io::stdin", reason = "text-tools không đọc console" },
+    { path = "std::process::exit", reason = "text-tools không điều khiển tiến trình" },
+    { path = "std::process::abort", reason = "text-tools không điều khiển tiến trình" },
+    { path = "std::thread::spawn", reason = "text-tools không tạo luồng" },
+    { path = "std::thread::sleep", reason = "text-tools không chờ" },
+    { path = "std::time::Instant::now", reason = "text-tools tất định" },
+    { path = "std::time::SystemTime::now", reason = "text-tools tất định" },
+]
+
+disallowed-macros = [
+    { path = "std::println", reason = "text-tools không in console, không log" },
+    { path = "std::eprintln", reason = "text-tools không in console, không log" },
+    { path = "std::print", reason = "text-tools không in console, không log" },
+    { path = "std::eprint", reason = "text-tools không in console, không log" },
+    { path = "std::dbg", reason = "text-tools không in console, không log" },
+]
