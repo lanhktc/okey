@@ -19,6 +19,8 @@ DÙNG
   như Task Manager. Phím vẫn tới ứng dụng, chỉ không có dấu. Sang cửa sổ khác thì tự hết.
   Dấu chấm than (!): OKey không nhận được phím. Bấm phải biểu tượng ở khay, chọn Thử lại.
   Rê chuột lên biểu tượng ở khay để xem lý do.
+- Ẩn nút nổi và widget khỏi màn hình: Ctrl+Alt+H, bấm lần nữa thì hiện lại. Tắt phím này trong
+  Cài đặt, trang Nút nổi và widget.
 - Telex hay VNI, kiểu đặt dấu, gõ tắt, tự viết hoa: Cài đặt.
 - Chuyển mã văn bản cũ (TCVN3, VNI Windows) sang Unicode hay ngược lại, bỏ dấu, đổi hoa
   thường: bấm phải biểu tượng ở khay, chọn Chuyển mã văn bản. Chỉ chép chữ, không giữ định dạng.
@@ -74,6 +76,8 @@ USE
   like Task Manager. The keys still reach it, only without marks. It goes away in other windows.
   An exclamation mark (!): OKey receives no keys. Right-click the icon, Try again.
   Point at the icon in the notification area to see the reason.
+- Hide the floating button and the widget: Ctrl+Alt+H, press it again to show them. Switch it off in
+  Settings, page Button and widget.
 - Typing method, tone placement, macros, automatic capitals, language: Settings.
 - Convert old text (TCVN3, VNI Windows) to Unicode or back, remove marks, change capitals:
   right-click the icon, Convert text. Text only, without its layout.

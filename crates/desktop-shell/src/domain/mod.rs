@@ -2,6 +2,7 @@
 
 pub mod chord_text;
 pub mod floating;
+pub mod hide_hotkey;
 pub mod installation;
 pub mod language;
 pub mod launcher;

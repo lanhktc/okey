@@ -16,6 +16,7 @@ use windows_input_integration::domain::mode::flip;
 
 mod crash_part;
 mod effect;
+mod hide_part;
 mod macro_part;
 mod privacy_part;
 mod removal_part;
@@ -25,6 +26,7 @@ mod widget_part;
 
 use self::crash_part::CrashPart;
 pub use self::effect::{Effect, Question};
+use self::hide_part::HidePart;
 use self::macro_part::MacroPart;
 use self::privacy_part::PrivacyPart;
 use self::removal_part::Removal;
@@ -170,6 +172,7 @@ pub struct ShellApp {
     launcher_file: FileState,
     board: LauncherBoard,
     widget: Option<OpenWidget>,
+    hide: HidePart,
     countdown: Option<Countdown>,
     stopwatches: StopwatchSet,
     /// Shortcuts being opened right now.
@@ -217,6 +220,7 @@ impl ShellApp {
             launcher_file: FileState::default(),
             board: launcher.value,
             widget: None,
+            hide: HidePart::default(),
             countdown: None,
             stopwatches: StopwatchSet::default(),
             opening: Vec::new(),
@@ -323,6 +327,7 @@ impl ShellApp {
     pub fn menu(&self) -> Vec<MenuEntry> {
         tray_menu(
             &self.settings,
+            self.settings.floating.enabled && !self.is_away(),
             self.tray.mode(),
             self.tray.channel_failed(),
             self.language(),
@@ -359,7 +364,7 @@ impl ShellApp {
             MenuCommand::SetToneStyle(v) => self.change(SettingChange::ToneStyle(v)),
             MenuCommand::SetSpellCheck(v) => self.change(SettingChange::SpellCheck(v)),
             MenuCommand::OpenWidget => self.open_widget(),
-            MenuCommand::ShowFloatingButton(v) => self.change(SettingChange::FloatingButton(v)),
+            MenuCommand::ShowFloatingButton(v) => self.show_button(v),
             MenuCommand::Retry => self.retry(),
             MenuCommand::OpenTextTools => self.effects.push(Effect::OpenTextTools),
             MenuCommand::OpenSettings => self.open_settings(),
@@ -516,6 +521,7 @@ impl ShellApp {
                 ..OpenSettings::default()
             });
         }
+        self.ask_again_for_hotkey();
         self.effects.push(Effect::RaiseSettings);
     }
 
@@ -543,6 +549,7 @@ impl ShellApp {
                 .parts
                 .input
                 .collides_with_layout_switch(self.settings.input.toggle_chord),
+            hotkey_trouble: self.hotkey_trouble(),
             name_error: window.name_error,
             remembered: &remembered,
             other_imes: &self.other_imes,
@@ -606,6 +613,7 @@ impl ShellApp {
         let input_changed = next.input != self.settings.input;
         self.settings = next;
         self.timer_settings_changed();
+        self.arrange_hotkey();
         self.save_settings();
         if input_changed && let Some(input) = &mut self.input {
             let _stopped = input.set_options(self.settings.input.clone());
@@ -665,7 +673,10 @@ impl ShellApp {
                 }
             }
             (FieldId::FloatingEnabled, FieldInput::Toggled(on)) => {
-                self.change(SettingChange::FloatingButton(on));
+                self.show_button(on);
+            }
+            (FieldId::HideHotkey, FieldInput::Toggled(on)) => {
+                self.change(SettingChange::HideHotkey(on));
             }
             (FieldId::FloatingReset, FieldInput::Pressed { .. }) => {
                 self.change(SettingChange::ButtonPosition(None));

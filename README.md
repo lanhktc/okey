@@ -27,7 +27,8 @@ chỉ làm những gì bạn cho phép.
   từng ứng dụng và tự chuyển sang tiếng Anh khi chơi game toàn màn hình.
 - **Nút nổi và widget:** bình thường chỉ là một nút tròn nhỏ. Bấm vào thì mở thành widget, nơi bạn để
   lối tắt ứng dụng, thư mục, tài liệu và trang web: kéo thả vào, hoặc bấm ô **+** để chọn trên máy. Kéo
-  cả hai tới đâu trên màn hình cũng được.
+  cả hai tới đâu trên màn hình cũng được. **Ctrl + Alt + H** ẩn cả hai khỏi màn hình, bấm lần nữa thì
+  hiện lại; tắt phím này được trong Cài đặt.
 - **Lịch âm dương:** widget có giờ, ngày dương và ngày âm. Bấm vào ngày để xem lịch cả tháng; bấm
   **Đổi ngày** để tìm ngày âm của một ngày dương hoặc ngược lại, kể cả tháng nhuận. Đây là lịch Việt
   Nam, có những ngày khác lịch Trung Quốc; tra được từ 1968 tới 2100, ngay trên máy.

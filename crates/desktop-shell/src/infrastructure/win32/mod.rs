@@ -21,6 +21,7 @@ mod group_box;
 mod host;
 #[cfg(test)]
 mod host_tests;
+mod hotkey;
 mod icon;
 mod input;
 pub mod instance;

@@ -47,6 +47,11 @@ pub enum Effect {
     RaiseSettings,
     /// Bring the widget to the front, with the keyboard.
     RaiseWidget,
+    /// Show the widget on top, without taking the keyboard from the application the user is in.
+    ShowWidget,
+    /// Ask Windows to report [`crate::domain::hide_hotkey::HIDE_HOTKEY`] from every application,
+    /// then call [`super::ShellApp::hotkey_held`]; or give the keys back (`false`).
+    HoldHotkey(bool),
     /// Look whether these targets exist, then call [`super::ShellApp::shortcuts_checked`]. All of
     /// them have a drive letter; a mapped network drive must not be touched.
     CheckShortcuts(Vec<(ShortcutId, ShortcutTarget)>),
@@ -113,6 +118,8 @@ impl fmt::Debug for Effect {
             Self::StartSaveTimer => "StartSaveTimer",
             Self::RaiseSettings => "RaiseSettings",
             Self::RaiseWidget => "RaiseWidget",
+            Self::ShowWidget => "ShowWidget",
+            Self::HoldHotkey(_) => "HoldHotkey",
             Self::CheckShortcuts(_) => "CheckShortcuts",
             Self::OpenShortcut(_) => "OpenShortcut",
             Self::PickShortcuts => "PickShortcuts",

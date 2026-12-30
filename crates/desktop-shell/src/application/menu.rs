@@ -73,9 +73,10 @@ pub enum MenuEntry {
     Separator,
 }
 
-/// The tray menu for the current state.
+/// The tray menu for the current state; `button`: the user has the floating button on the screen.
 pub fn tray_menu(
     settings: &UserSettings,
+    button: bool,
     mode: InputMode,
     can_retry: bool,
     language: UiLanguage,
@@ -114,7 +115,6 @@ pub fn tray_menu(
         entries.push(item(TextKey::MenuRetry, Mark::None, MenuCommand::Retry));
         entries.push(MenuEntry::Separator);
     }
-    let button = settings.floating.enabled;
     entries.extend([
         item(TextKey::MenuWidget, Mark::None, MenuCommand::OpenWidget),
         item(

@@ -20,6 +20,8 @@ pub struct FloatingButtonOptions {
     pub enabled: bool,
     /// Where the user dragged it; `None`: the default place.
     pub position: Option<ButtonPosition>,
+    /// `HIDE_HOTKEY` puts the button and the widget away and brings them back.
+    pub hide_hotkey: bool,
 }
 
 impl Default for FloatingButtonOptions {
@@ -27,6 +29,7 @@ impl Default for FloatingButtonOptions {
         Self {
             enabled: true,
             position: None,
+            hide_hotkey: true,
         }
     }
 }

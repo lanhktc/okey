@@ -59,7 +59,7 @@ impl ShellApp {
         let full_screen = self.full_screen_window || self.full_screen_taskbar;
         let time_up = self.timer_label();
         ButtonView {
-            visible: button_visible(self.settings.floating, full_screen),
+            visible: button_visible(self.settings.floating, full_screen) && !self.is_away(),
             glyph: self.tray.status().glyph(),
             label: time_up.or_else(|| {
                 let is_typing = self.tray.status() == TrayStatus::Mode(InputMode::Vietnamese);
@@ -118,14 +118,32 @@ impl ShellApp {
         if self.removed {
             return;
         }
+        self.come_back();
         self.effects.push(Effect::RaiseWidget);
         if self.widget.is_none() {
-            self.forget_seen_timer();
-            self.widget = Some(OpenWidget::default());
-            let all: Vec<_> = self.board.shortcuts().iter().map(|s| s.id).collect();
-            self.check(&all);
+            self.new_widget();
         }
         self.notice_timer();
+    }
+
+    /// A widget as it is every time it opens.
+    pub(super) fn new_widget(&mut self) {
+        self.forget_seen_timer();
+        self.widget = Some(OpenWidget::default());
+        self.check_all();
+    }
+
+    /// The user switches the floating button on or off.
+    pub(super) fn show_button(&mut self, is_on: bool) {
+        if is_on {
+            self.come_back();
+        }
+        self.change(SettingChange::FloatingButton(is_on));
+    }
+
+    pub(super) fn check_all(&mut self) {
+        let all: Vec<_> = self.board.shortcuts().iter().map(|s| s.id).collect();
+        self.check(&all);
     }
 
     /// Asks the host to look at targets on this computer. Targets on another computer are not

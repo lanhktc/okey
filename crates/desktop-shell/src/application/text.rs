@@ -9,6 +9,7 @@ use windows_input_integration::domain::support::UnsupportedReason;
 use super::launching::OpenFailure;
 use super::ports::LoadNotice;
 use super::privacy_form::words;
+use super::settings_form::HotkeyTrouble;
 use super::stopwatch::Session;
 use crate::domain::language::UiLanguage;
 use crate::domain::launcher::BOARD_CAPACITY;
@@ -121,6 +122,9 @@ ui_strings! {
     ResetQuestion: "Đưa mọi cài đặt về mặc định, gồm cả ngôn ngữ và danh sách ứng dụng toàn màn hình?\n\nChế độ đã nhớ của các ứng dụng được giữ nguyên." | "Restore every setting to its default, including the language and the list of full-screen applications?\n\nThe remembered modes of applications are kept.";
     FloatingEnabled: "&Hiện nút nổi trên màn hình" | "Show the floating &button on the screen";
     FloatingReset: "Đưa về &vị trí mặc định" | "Move it to the &default place";
+    HideHotkey: "&Phím Ctrl + Alt + H ẩn, hiện nút nổi và widget" | "&Use Ctrl + Alt + H to hide and show the button and the widget";
+    HotkeyTaken: "Ứng dụng khác đang giữ Ctrl + Alt + H nên OKey chưa dùng được phím này. Đóng ứng dụng đó rồi mở lại Cài đặt." | "Another program is using Ctrl + Alt + H, so OKey cannot use it yet. Close that program, then open Settings again.";
+    HotkeyIsToggle: "Ctrl + Alt + H đang là phím chuyển Việt/Anh nên chưa dùng để ẩn, hiện được. Đổi phím chuyển ở trang Chuyển chế độ trong Cài đặt." | "Ctrl + Alt + H switches between Vietnamese and English, so it cannot hide the button. Change that shortcut in Settings, page Switching modes.";
     WidgetClock: "Hiện giờ, &ngày, ngày âm và nút đổi ngày ở đầu widget" | "Show the &time, the dates and the date converter in the widget";
     WidgetTimer: "Hẹn giờ, bấm giờ khi &bấm vào giờ ở đầu widget" | "Time&r and stopwatch by clicking the time in the widget";
     FloatingNote: "Bấm nút nổi để mở widget, kéo để đổi chỗ. Widget đang mở thì đi cùng nút; giữ vào chỗ trống của widget cũng kéo được. Nút tự ẩn khi có ứng dụng toàn màn hình.\n\nMuốn thêm lối tắt: mở widget, bấm dấu + để chọn, hoặc kéo ứng dụng, thư mục, tài liệu vào. Với trang web, kéo biểu tượng ở đầu thanh địa chỉ của trình duyệt." | "Click the button to open the widget, drag it to move it. The open widget moves with it, and can be dragged by any empty part. The button hides while an application is full screen.\n\nTo add shortcuts: open the widget, click + to choose them, or drag applications, folders or documents into it. For a web page, drag the icon at the start of the address bar.";
@@ -309,7 +313,7 @@ ui_strings! {
     ChordNeedsTwo: "Không chọn phím thì phải giữ ít nhất hai phím trong số Ctrl, Alt, Shift." | "Without a key, choose at least two of Ctrl, Alt and Shift.";
     ChordWindowsKey: "Tổ hợp có phím Windows do hệ thống giữ." | "Shortcuts with the Windows key belong to the system.";
     ChordSystem: "Tổ hợp này là phím tắt quen dùng của Windows hoặc của ứng dụng. Hãy chọn tổ hợp khác." | "This is a common Windows or application shortcut. Choose another one.";
-    ChordUtility: "Tổ hợp này đang mở một tiện ích của OKey." | "This shortcut opens a OKey utility.";
+    ChordUtility: "OKey đang dùng tổ hợp này để ẩn, hiện nút nổi và widget." | "OKey uses this shortcut to hide and show the button and the widget.";
     ChordRefused: "Tổ hợp này không dùng được." | "This shortcut cannot be used.";
 }
 
@@ -575,6 +579,15 @@ pub fn chord_rejection(reason: ChordRejection, language: UiLanguage) -> &'static
         ChordRejection::WindowsKeyReserved => TextKey::ChordWindowsKey,
         ChordRejection::SystemShortcut => TextKey::ChordSystem,
         ChordRejection::UtilityShortcut => TextKey::ChordUtility,
+    };
+    text(key, language)
+}
+
+/// Why the keys that hide everything do nothing.
+pub fn hotkey_trouble(trouble: HotkeyTrouble, language: UiLanguage) -> &'static str {
+    let key = match trouble {
+        HotkeyTrouble::Taken => TextKey::HotkeyTaken,
+        HotkeyTrouble::IsToggle => TextKey::HotkeyIsToggle,
     };
     text(key, language)
 }

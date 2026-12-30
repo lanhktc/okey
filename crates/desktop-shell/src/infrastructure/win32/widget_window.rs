@@ -18,12 +18,12 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     BN_CLICKED, BS_AUTORADIOBUTTON, BS_PUSHBUTTON, BS_PUSHLIKE, CreateWindowExW, DefWindowProcW,
     DestroyWindow, GWL_STYLE, GetClientRect, GetWindowRect, IDC_ARROW, IDCANCEL, IsChild,
-    LoadCursorW, PostMessageW, RegisterClassExW, SW_SHOW, SetForegroundWindow, SetWindowLongPtrW,
-    ShowWindow, WA_INACTIVE, WM_ACTIVATE, WM_APP, WM_CAPTURECHANGED, WM_CLOSE, WM_COMMAND,
-    WM_CONTEXTMENU, WM_CTLCOLORSTATIC, WM_DPICHANGED, WM_DRAWITEM, WM_ERASEBKGND, WM_LBUTTONDOWN,
-    WM_LBUTTONUP, WM_MOUSEMOVE, WM_NOTIFY, WM_SETCURSOR, WM_SETFOCUS, WM_SYSCOLORCHANGE,
-    WM_THEMECHANGED, WM_TIMER, WNDCLASSEXW, WS_BORDER, WS_EX_COMPOSITED, WS_EX_TOOLWINDOW,
-    WS_EX_TOPMOST, WS_GROUP, WS_POPUP, WS_TABSTOP,
+    LoadCursorW, PostMessageW, RegisterClassExW, SW_SHOW, SW_SHOWNOACTIVATE, SetForegroundWindow,
+    SetWindowLongPtrW, ShowWindow, WA_INACTIVE, WM_ACTIVATE, WM_APP, WM_CAPTURECHANGED, WM_CLOSE,
+    WM_COMMAND, WM_CONTEXTMENU, WM_CTLCOLORSTATIC, WM_DPICHANGED, WM_DRAWITEM, WM_ERASEBKGND,
+    WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_NOTIFY, WM_SETCURSOR, WM_SETFOCUS,
+    WM_SYSCOLORCHANGE, WM_THEMECHANGED, WM_TIMER, WNDCLASSEXW, WS_BORDER, WS_EX_COMPOSITED,
+    WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_GROUP, WS_POPUP, WS_TABSTOP,
 };
 
 use super::carry::{self, Release};
@@ -288,6 +288,17 @@ impl WidgetWindow {
             SetForegroundWindow(self.window);
         }
         self.take_focus();
+        self.draw_now();
+    }
+
+    /// Makes the widget visible, in front, while the keyboard stays where the user is typing.
+    pub(super) fn show_quietly(&self) {
+        // SAFETY: valid window of this thread.
+        unsafe { ShowWindow(self.window, SW_SHOWNOACTIVATE) };
+        self.draw_now();
+    }
+
+    fn draw_now(&self) {
         // WHY: painting comes after every waiting message, and loading pictures and OLE is
         // waiting: the user would look at an empty frame until then.
         let now = RDW_ALLCHILDREN | RDW_UPDATENOW;

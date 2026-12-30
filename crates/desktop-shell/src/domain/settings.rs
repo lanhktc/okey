@@ -120,6 +120,8 @@ pub enum SettingChange {
     FloatingButton(bool),
     /// Place of the floating button; `None`: the default one.
     ButtonPosition(Option<ButtonPosition>),
+    /// Let `HIDE_HOTKEY` put the floating button and the widget away.
+    HideHotkey(bool),
     /// Show the time and the dates in the widget.
     WidgetClock(bool),
     /// Offer the countdown.
@@ -170,6 +172,7 @@ impl UserSettings {
             SettingChange::Language(v) => next.language = Some(v),
             SettingChange::FloatingButton(v) => next.floating.enabled = v,
             SettingChange::ButtonPosition(v) => next.floating.position = v,
+            SettingChange::HideHotkey(v) => next.floating.hide_hotkey = v,
             SettingChange::WidgetClock(v) => next.utilities.clock = v,
             SettingChange::WidgetTimer(v) => next.utilities.timer = v,
         }
@@ -233,6 +236,7 @@ mod tests {
                 x: 2,
                 y: 3,
             })),
+            SettingChange::HideHotkey(false),
             SettingChange::WidgetClock(false),
             SettingChange::WidgetTimer(false),
         ];

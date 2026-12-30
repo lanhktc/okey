@@ -10,7 +10,7 @@ use windows_input_integration::domain::chord::{ChordKey, ChordRejection, Shortcu
 
 use super::macro_form::{MacroForm, macro_fields};
 use super::privacy_form::{PrivacyForm, privacy_fields};
-use super::text::{TextKey, chord_rejection, other_imes, remembered_app, text};
+use super::text::{TextKey, chord_rejection, hotkey_trouble, other_imes, remembered_app, text};
 use super::update_text::{self, UpdateStatus};
 use crate::domain::chord_text::chord_label;
 use crate::domain::language::UiLanguage;
@@ -105,6 +105,8 @@ pub enum FieldId {
     ResetDefaults,
     FloatingEnabled,
     FloatingReset,
+    HideHotkey,
+    HideHotkeyNote,
     WidgetClock,
     WidgetTimer,
     FloatingNote,
@@ -283,6 +285,15 @@ impl fmt::Debug for FieldInput {
     }
 }
 
+/// Why the keys that hide the floating button and the widget do nothing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum HotkeyTrouble {
+    /// Another program has them.
+    Taken,
+    /// They switch between Vietnamese and English.
+    IsToggle,
+}
+
 /// Everything the pages show.
 #[derive(Debug, Clone, Copy)]
 pub struct FormContext<'a> {
@@ -296,6 +307,8 @@ pub struct FormContext<'a> {
     pub chord_error: Option<ChordRejection>,
     /// The chord in effect also switches Windows keyboard layouts.
     pub chord_conflict: bool,
+    /// Why the keys that hide everything do nothing although they are switched on.
+    pub hotkey_trouble: Option<HotkeyTrouble>,
     /// The last file name typed was refused.
     pub name_error: bool,
     /// Remembered modes.
@@ -746,7 +759,7 @@ fn general_fields(c: &FormContext<'_>) -> Vec<Field> {
 fn floating_fields(c: &FormContext<'_>) -> Vec<Field> {
     let t = |key| text(key, c.language);
     let floating = c.settings.floating;
-    vec![
+    let mut out = vec![
         field(
             FieldId::FloatingEnabled,
             Control::Check {
@@ -761,6 +774,19 @@ fn floating_fields(c: &FormContext<'_>) -> Vec<Field> {
             },
         )
         .enabled_if(floating.position.is_some()),
+        field(
+            FieldId::HideHotkey,
+            Control::Check {
+                label: t(TextKey::HideHotkey),
+                on: floating.hide_hotkey,
+            },
+        ),
+    ];
+    out.extend(c.hotkey_trouble.map(|trouble| {
+        let text = hotkey_trouble(trouble, c.language).to_owned();
+        field(FieldId::HideHotkeyNote, Control::Note { text })
+    }));
+    out.extend([
         field(
             FieldId::WidgetClock,
             Control::Check {
@@ -782,7 +808,8 @@ fn floating_fields(c: &FormContext<'_>) -> Vec<Field> {
                 text: t(TextKey::FloatingNote).to_owned(),
             },
         ),
-    ]
+    ]);
+    out
 }
 
 /// The interface language at `index` of the language list.

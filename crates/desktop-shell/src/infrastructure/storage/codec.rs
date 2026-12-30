@@ -8,7 +8,7 @@ use windows_input_integration::domain::app_id::AppId;
 
 use crate::application::launching::{kind_from_word, kind_word};
 use crate::application::ports::ModeMemory;
-use crate::application::settings_service::changed;
+use crate::application::settings_service::restored;
 use crate::domain::chord_text::{chord_from_text, chord_to_text};
 use crate::domain::floating::{ButtonPosition, SCALE};
 use crate::domain::language::UiLanguage;
@@ -236,6 +236,7 @@ pub fn decode_settings(bytes: &[u8]) -> Result<Decoded<UserSettings>, DecodeErro
             .get("position", position)
             .map(|p| SettingChange::ButtonPosition(Some(p))),
     );
+    changes.extend(floating.flag("hide_hotkey").map(SettingChange::HideHotkey));
     let mut widget = Reader::new(widget);
     changes.extend(widget.flag("clock").map(SettingChange::WidgetClock));
     changes.extend(widget.flag("timer").map(SettingChange::WidgetTimer));
@@ -248,7 +249,7 @@ pub fn decode_settings(bytes: &[u8]) -> Result<Decoded<UserSettings>, DecodeErro
         settings.input.no_capitalize.clear();
     }
     for change in changes {
-        match changed(&settings, change) {
+        match restored(&settings, change) {
             Ok(next) => settings = next,
             Err(_) => some_reset = true,
         }
@@ -359,6 +360,7 @@ pub fn encode_settings(settings: &UserSettings) -> String {
          [floating]\n\
          enabled = {button}\n\
          {place}\
+         hide_hotkey = {hide}\n\
          \n\
          [widget]\n\
          clock = {clock}\n\
@@ -366,6 +368,7 @@ pub fn encode_settings(settings: &UserSettings) -> String {
         clock = settings.utilities.clock,
         timer = settings.utilities.timer,
         button = settings.floating.enabled,
+        hide = settings.floating.hide_hotkey,
         last_mode = mode_word(input.initial_mode),
         spell = typing.spell_check,
         restore = typing.auto_restore,

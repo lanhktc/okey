@@ -8,7 +8,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::IsWindowVisible;
 use super::*;
 use crate::application::macro_form::MacroForm;
 use crate::application::privacy_form::PrivacyForm;
-use crate::application::settings_form::{FormContext, Page, fields};
+use crate::application::settings_form::{FormContext, HotkeyTrouble, Page, fields};
 use crate::application::text::{TextKey, text};
 use crate::domain::language::UiLanguage;
 use crate::domain::settings::{SettingChange, UserSettings};
@@ -49,6 +49,7 @@ fn full_view(page: usize, language: UiLanguage) -> SettingsView {
         chord_draft: Some(chord),
         chord_error: None,
         chord_conflict: true,
+        hotkey_trouble: Some(HotkeyTrouble::IsToggle),
         name_error: true,
         remembered: &[],
         other_imes: &["UniKey", "EVKey"],

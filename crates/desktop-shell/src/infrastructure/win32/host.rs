@@ -26,7 +26,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     MB_ICONASTERISK, MSG, MSGFLT_ALLOW, PBT_APMRESUMEAUTOMATIC, PostMessageW, PostQuitMessage,
     RegisterClassExW, RegisterWindowMessageW, SetForegroundWindow, SetTimer, TranslateMessage,
     WM_APP, WM_CLOSE, WM_CONTEXTMENU, WM_DESTROY, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_ENDSESSION,
-    WM_POWERBROADCAST, WM_QUERYENDSESSION, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW, WS_OVERLAPPED,
+    WM_HOTKEY, WM_POWERBROADCAST, WM_QUERYENDSESSION, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW,
+    WS_OVERLAPPED,
 };
 
 #[path = "host_sheets.rs"]
@@ -43,6 +44,7 @@ use super::crash_note;
 use super::drop_target::RawItem;
 use super::floating_button::{FloatingButton, screens};
 use super::fullscreen_watch::FullScreenWatch;
+use super::hotkey::Hotkey;
 use super::input::PostWaker;
 use super::item_menu::choose_action;
 use super::jobs::{Done, Jobs};
@@ -57,6 +59,7 @@ use crate::application::launching::OpenFailure;
 use crate::application::shell::{Effect, Question, SAVE_DELAY_MS, ShellApp};
 use crate::application::text::{TextKey, text};
 use crate::application::widget::WidgetInput;
+use crate::domain::hide_hotkey::HIDE_HOTKEY;
 use crate::domain::language::UiLanguage;
 
 /// Class of the hidden window; a second copy finds the running one by it.
@@ -134,6 +137,7 @@ struct Host {
     connection: Arc<Connection>,
     leaving: Leaving,
     watch: Option<FullScreenWatch>,
+    hotkey: Option<Hotkey>,
     jobs: Jobs,
     /// Window that had the keyboard before the widget opened.
     previous: HWND,
@@ -356,6 +360,25 @@ fn perform(effect: Effect, window: HWND, options: HostOptions) {
             if options.interactive {
                 with_widget(|w| w.raise());
             }
+        }
+        Effect::ShowWidget => {
+            if options.interactive {
+                with_widget(|w| w.show_quietly());
+            }
+        }
+        Effect::HoldHotkey(true) => {
+            let held = with_host(|h| {
+                if options.interactive && h.hotkey.is_none() {
+                    h.hotkey = Hotkey::hold(window, HIDE_HOTKEY);
+                }
+                h.hotkey.is_some() || !options.interactive
+            });
+            if let Access::Done(held) = held {
+                update(|app| app.hotkey_held(held));
+            }
+        }
+        Effect::HoldHotkey(false) => {
+            with_host(|h| h.hotkey = None);
         }
         Effect::CheckShortcuts(targets) => {
             with_host(|h| h.jobs.check(targets));
@@ -589,7 +612,10 @@ fn on_timer(window: HWND, id: usize) -> bool {
     unsafe { KillTimer(window, id) };
     match id {
         TIMER_SAVE => update(ShellApp::save_pending),
-        TIMER_STARTED => update(ShellApp::started),
+        TIMER_STARTED => update(|app| {
+            app.started();
+            app.arrange_hotkey();
+        }),
         TIMER_COUNTDOWN => update(|app| app.timer_due(system::now())),
         // Drawing again tries to add the missing icon, and starts the timer again if needed.
         TIMER_ADD_ICON => update(|_| {}),
@@ -611,6 +637,7 @@ fn handle(window: HWND, message: u32, wparam: WPARAM, lparam: LPARAM) -> Option<
             Some(update(ShellApp::input_events_arrived))
         }
         WM_OKEY_SHOW => Some(update(ShellApp::second_instance_started)),
+        WM_HOTKEY => Some(update(ShellApp::hotkey_pressed)),
         WM_OKEY_TRAY => {
             #[allow(clippy::cast_sign_loss, reason = "low word: an event number")]
             let event = (lparam & 0xFFFF) as u32;
@@ -699,6 +726,7 @@ unsafe extern "system" fn window_proc(
             with_host(|h| {
                 h.tray.remove();
                 h.watch = None;
+                h.hotkey = None;
             });
             // SAFETY: plain value.
             unsafe { PostQuitMessage(0) };
@@ -789,6 +817,7 @@ fn start(options: HostOptions, make_app: impl FnOnce(Arc<dyn Waker>) -> ShellApp
             connection: Arc::default(),
             leaving: Leaving::default(),
             watch: None,
+            hotkey: None,
             jobs: Jobs::new(Arc::new(PostWaker::new(window, WM_OKEY_DONE))),
             previous: null_mut(),
             last_key_select: None,

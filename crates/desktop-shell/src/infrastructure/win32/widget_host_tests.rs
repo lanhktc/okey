@@ -375,8 +375,9 @@ fn shortcuts_are_moved_renamed_and_deleted_with_the_keyboard() {
     test_api::finish();
 }
 
-/// Opens and collapses the widget 50 times and compares what the process holds.
-fn nothing_stays_behind(instance: &'static str, moving: bool) {
+/// Opens the widget and lets `close` make it go away, 50 times, and compares what the process
+/// holds.
+fn nothing_stays_behind(instance: &'static str, close: impl Fn(&Running, HWND)) {
     use windows_sys::Win32::System::Threading::GetProcessHandleCount;
     let counts = || {
         let mut handles = 0;
@@ -393,11 +394,7 @@ fn nothing_stays_behind(instance: &'static str, moving: bool) {
     let cycle = || {
         let widget = open_widget(&r);
         pump();
-        if moving {
-            // Collapsed in the middle of a movement.
-            widget_drag_tests::start_drag(widget, 1);
-        }
-        click(widget, CLOSE);
+        close(&r, widget);
         assert_eq!(test_api::widget_window(), None);
     };
     (0..5).for_each(|_| cycle());
@@ -416,12 +413,15 @@ fn nothing_stays_behind(instance: &'static str, moving: bool) {
 
 #[test]
 fn opening_and_collapsing_the_widget_fifty_times_leaves_nothing_behind() {
-    nothing_stays_behind("OkeyHostTest24", false);
+    nothing_stays_behind("OkeyHostTest24", |_, widget| click(widget, CLOSE));
 }
 
 #[test]
 fn collapsing_during_a_movement_fifty_times_leaves_nothing_behind() {
-    nothing_stays_behind("OkeyHostTest37", true);
+    nothing_stays_behind("OkeyHostTest37", |_, widget| {
+        widget_drag_tests::start_drag(widget, 1);
+        click(widget, CLOSE);
+    });
 }
 
 #[test]
@@ -727,6 +727,73 @@ fn the_hint_of_an_empty_board_is_not_painted_over_by_the_grid() {
     let style = unsafe { GetWindowLongPtrW(item(widget, GRID), GWL_STYLE) };
     assert_ne!(style & isize::try_from(WS_CLIPSIBLINGS).unwrap(), 0);
     test_api::finish();
+}
+
+/// What Windows sends when the user presses Ctrl+Alt+H.
+fn press_hotkey(r: &Running) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::WM_HOTKEY;
+    send(r.window, WM_HOTKEY, 1, 0);
+    pump();
+}
+
+#[test]
+fn the_hotkey_destroys_the_widget_and_brings_back_what_was_open() {
+    let r = running("OkeyHostTest53");
+    let button_shows = || {
+        let mut shows = false;
+        test_api::with_app(|app| shows = app.button_view().visible);
+        shows
+    };
+    let widget = open_widget(&r);
+    drop_programs(&["a", "b"]);
+    click(widget, DATES);
+    let page = with_widget(|w| w.page_shown()).unwrap();
+    assert!(page.is_some());
+    press_hotkey(&r);
+    assert_eq!(test_api::widget_window(), None);
+    // SAFETY: plain value; the window may be gone.
+    assert_eq!(unsafe { IsWindow(widget) }, 0, "its memory is given back");
+    assert!(!button_shows());
+    press_hotkey(&r);
+    assert!(button_shows());
+    assert_eq!(with_widget(|w| w.page_shown()).unwrap(), page);
+    assert_eq!(with_widget(|w| w.names_in_the_grid()).unwrap(), ["a", "b"]);
+    // While a shortcut is being moved, too.
+    click(test_api::widget_window().unwrap(), DATES);
+    widget_drag_tests::start_drag(test_api::widget_window().unwrap(), 0);
+    press_hotkey(&r);
+    press_hotkey(&r);
+    assert_eq!(with_widget(|w| w.names_in_the_grid()).unwrap(), ["a", "b"]);
+    test_api::finish();
+}
+
+#[test]
+fn a_widget_that_comes_back_leaves_the_keyboard_where_it_is() {
+    use crate::infrastructure::win32::test_picture::while_shown;
+    let r = running("OkeyHostTest54");
+    let widget = open_widget(&r);
+    while_shown(widget, || {
+        // SAFETY: no arguments.
+        let before = unsafe { GetFocus() };
+        with_widget(|w| w.show_quietly());
+        // SAFETY: as above.
+        let after = unsafe { GetFocus() };
+        assert_eq!(before, after);
+        // SAFETY: plain value.
+        assert_ne!(unsafe { IsWindowVisible(widget) }, 0);
+    });
+    test_api::finish();
+}
+
+#[test]
+fn hiding_and_showing_the_widget_fifty_times_leaves_nothing_behind() {
+    nothing_stays_behind("OkeyHostTest55", |r, _| {
+        press_hotkey(r);
+        assert_eq!(test_api::widget_window(), None);
+        press_hotkey(r);
+        assert!(test_api::widget_window().is_some());
+        press_hotkey(r);
+    });
 }
 
 #[path = "widget_drag_tests.rs"]

@@ -308,6 +308,7 @@ mod tests {
     fn the_native_menu_has_the_same_entries_and_marks() {
         let entries = tray_menu(
             &UserSettings::default(),
+            true,
             InputMode::English,
             true,
             UiLanguage::Vietnamese,

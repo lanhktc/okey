@@ -9,7 +9,7 @@ use crate::domain::tray::TypingLabel;
 
 impl ShellApp {
     /// It lies on the clock: without a clock there is no way to it.
-    fn has_timer(&self) -> bool {
+    pub(super) fn has_timer(&self) -> bool {
         self.settings.utilities.clock && self.settings.utilities.timer
     }
 
