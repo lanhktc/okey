@@ -1,7 +1,7 @@
 //! The pages of the widget, with the whole host behind them. Nothing appears on the screen.
 
 use super::*;
-use crate::application::countdown::{Now, TimerInput};
+use crate::application::countdown::{Now, TimerInput, TimerPart};
 use crate::application::date_form::DateInput;
 use crate::application::month_page::MonthInput;
 use crate::infrastructure::win32::controls::{is_checked, is_enabled};
@@ -10,6 +10,7 @@ use crate::infrastructure::win32::test_picture::{
 };
 use crate::infrastructure::win32::widget_page::Panel;
 
+const COLLAPSE: i32 = 2;
 const LEAP: i32 = 26;
 const TODAY: i32 = 27;
 const BACK: i32 = 28;
@@ -109,8 +110,8 @@ fn arrive(widget: HWND) -> HWND {
 fn one_row_follows_the_other_while_it_is_typed_and_the_shortcuts_come_back() {
     let r = running("OkeyPageTest1");
     let widget = open_widget(&r);
-    let [vietnamese, vni, grid] = [VIETNAMESE, VNI, GRID].map(|id| item(widget, id));
-    assert!([vietnamese, vni, grid].iter().all(|c| is_shown(*c)));
+    let [telex, english, grid] = [TELEX, ENGLISH, GRID].map(|id| item(widget, id));
+    assert!([telex, english, grid].iter().all(|c| is_shown(*c)));
     assert!(!is_there(widget, SOLAR[0]));
     click(widget, DATES);
     assert!(
@@ -119,7 +120,7 @@ fn one_row_follows_the_other_while_it_is_typed_and_the_shortcuts_come_back() {
     );
     // What OKey is for never goes away.
     assert!(
-        [vietnamese, vni]
+        [telex, english]
             .iter()
             .all(|c| is_shown(*c) && is_enabled(*c))
     );
@@ -153,7 +154,7 @@ fn one_row_follows_the_other_while_it_is_typed_and_the_shortcuts_come_back() {
     click(widget, BACK);
     assert!(told().is_none() && !is_there(widget, SOLAR[0]));
     assert!(
-        [vietnamese, vni, grid]
+        [telex, english, grid]
             .iter()
             .all(|c| is_shown(*c) && is_enabled(*c))
     );
@@ -182,22 +183,26 @@ fn a_click_on_the_dates_opens_the_calendar_and_a_drag_does_not() {
     // If the person moves the mouse in between, that was a drag: once more.
     repeat_until(|| click_at(100, 76), || days().is_some());
     repeat_until(|| click_at(100, 76), || days().is_none());
-    under_the_mouse(100, 76);
     let hand = |_: ()| send(widget, WM_SETCURSOR, widget as usize, 0) != 0;
-    assert!(hand(()), "it looks as if it could be clicked");
+    // It looks as if it could be clicked.
+    repeat_until(|| under_the_mouse(100, 76), || hand(()));
     // Between the dates and the time, and the ground below them.
     for (x, y) in [(248, 76), (300, 96)] {
-        under_the_mouse(x, y);
-        assert!(!hand(()), "at {x}, {y}");
+        repeat_until(|| under_the_mouse(x, y), || !hand(()));
         for _ in 0..3 {
             click_at(x, y);
             assert!(days().is_none(), "at {x}, {y}");
         }
     }
     let hand_on = |id| send(widget, WM_SETCURSOR, item(widget, id) as usize, 0) != 0;
-    assert!(hand_on(DATES) && !hand_on(SETTINGS));
+    for id in [
+        TELEX, VNI, ENGLISH, DATES, SETTINGS, TEXT_TOOLS, HOME, COLLAPSE, ADD,
+    ] {
+        assert!(hand_on(id), "{id}");
+    }
     click(widget, DATES);
-    assert!(hand_on(BACK) && hand_on(TODAY) && hand_on(MONTH) && hand_on(LEAP));
+    assert!(hand_on(BACK) && hand_on(TODAY) && hand_on(MONTH));
+    assert!(!hand_on(LEAP), "no such month in this year");
     assert!(!hand_on(SOLAR[0]), "there the user types");
     click(widget, MONTH);
     assert!(hand_on(FIRST_DAY) && hand_on(LATER));
@@ -212,6 +217,34 @@ fn a_click_on_the_dates_opens_the_calendar_and_a_drag_does_not() {
     carry::release(at);
     pump();
     assert!(days().is_none(), "the widget was moved");
+    test_api::finish();
+}
+
+#[test]
+fn the_mouse_becomes_a_hand_on_a_shortcut_and_not_beside_it() {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetCursor, IDC_ARROW, IDC_HAND, LoadCursorW, SetCursor, WM_MOUSEMOVE, WM_SETCURSOR,
+    };
+    let r = running("OkeyPageTest9");
+    let widget = open_widget(&r);
+    drop_programs(&["a", "b"]);
+    let grid = item(widget, GRID);
+    let around = area_in(widget, grid);
+    // As Windows asks: the control under the mouse first, which hands it on.
+    let hand_at = |x: i32, y: i32| {
+        under_the_mouse(widget, x, y);
+        // SAFETY: shared cursors of Windows, the one of this thread.
+        unsafe {
+            SetCursor(LoadCursorW(null_mut(), IDC_ARROW));
+            let inside = 1 | (WM_MOUSEMOVE as isize) << 16;
+            send(grid, WM_SETCURSOR, grid as usize, inside);
+            GetCursor() == LoadCursorW(null_mut(), IDC_HAND)
+        }
+    };
+    let on_the_first = (around.left + 38, around.top + 20);
+    // The person at the computer may move the mouse in between: once more.
+    repeat_until(|| {}, || hand_at(on_the_first.0, on_the_first.1));
+    repeat_until(|| {}, || !hand_at(around.right - 40, around.bottom - 40));
     test_api::finish();
 }
 
@@ -356,13 +389,15 @@ fn the_keyboard_goes_to_the_page_and_back_to_the_shortcuts() {
     undisturbed(from_below, item(widget, SOLAR[0]));
     // In the calendar the keyboard goes to the day chosen meanwhile.
     open_month();
-    undisturbed(|| arrive(widget), item(widget, FIRST_DAY + 29));
+    // The other page was about today, and the calendar goes on from there.
+    let today = days().unwrap().into_iter().find(|d| is_checked(*d));
+    undisturbed(|| arrive(widget), today.unwrap());
     send(widget, WM_ACTIVATE, 0, 0);
     let pick = MonthInput::Pick(9);
     test_api::with_app(|app| app.widget_used(WidgetInput::Month(pick)));
     // A change elsewhere does not go through the days again.
     set_text(item(widget, FIRST_DAY), "untouched");
-    test_api::with_app(|app| app.widget_used(WidgetInput::SetMode(InputMode::English)));
+    test_api::with_app(|app| app.widget_used(WidgetInput::TypeEnglish));
     assert_eq!(text_of(item(widget, FIRST_DAY)), "untouched");
     undisturbed(|| arrive(widget), item(widget, FIRST_DAY + 9));
     click(widget, BACK);
@@ -442,6 +477,22 @@ fn everything_on_a_page_fits_at_every_scale_and_in_both_languages() {
         look(17);
         open_month();
         look(40);
+        // The longest words: a leap month with two digits, long weekdays.
+        for (year, month, day) in [(2033, 12, 28), (2034, 1, 18), (2025, 8, 20)] {
+            let time = crate::application::clock::ClockTime {
+                year,
+                month,
+                day,
+                ..some_day()
+            };
+            for input in [MonthInput::NewDay(time), MonthInput::Today(time)] {
+                test_api::with_app(|app| app.widget_used(WidgetInput::Month(input)));
+            }
+            look(40);
+        }
+        test_api::with_app(|app| {
+            app.widget_used(WidgetInput::Month(MonthInput::Today(some_day())));
+        });
         // Six weeks, and a message below them.
         for _ in 0..5 {
             click(widget, LATER);
@@ -462,6 +513,36 @@ fn everything_on_a_page_fits_at_every_scale_and_in_both_languages() {
         };
         test_api::with_app(|app| app.timer_due(later));
         look(10);
+        // The stopwatch: not used, running, paused with the longest time.
+        timer(TimerInput::Choose(TimerPart::Stopwatch));
+        look(7);
+        timer(TimerInput::Toggle(now));
+        look(7);
+        let much_later = Now {
+            ticks: now.ticks + 100 * 3_600_000,
+            ..now
+        };
+        timer(TimerInput::Toggle(much_later));
+        look(7);
+        timer(TimerInput::Reset);
+        // Several of them, with the longest time, then with a message below.
+        timer(TimerInput::Toggle(now));
+        for _ in 0..4 {
+            timer(TimerInput::Add(now));
+            look(10);
+        }
+        timer(TimerInput::Toggle(much_later));
+        look(10);
+        test_api::with_app(|app| app.widget_used(WidgetInput::Timer(TimerInput::Close)));
+        test_api::with_app(|app| app.items_dropped(vec![DroppedItem::Unsupported]));
+        timer(TimerInput::Open);
+        timer(TimerInput::Choose(TimerPart::Stopwatch));
+        look(10);
+        for _ in 0..4 {
+            timer(TimerInput::Remove);
+        }
+        look(9);
+        timer(TimerInput::Reset);
         // With a message of the widget below it.
         test_api::with_app(|app| app.widget_used(WidgetInput::Timer(TimerInput::Close)));
         test_api::with_app(|app| app.items_dropped(vec![DroppedItem::Unsupported]));
@@ -516,8 +597,29 @@ fn a_page_as_windows_paints_it() {
     let picture = picture_of(widget);
     picture.keep("widget-9-lich");
     let of_day = |place| area_in(widget, item(widget, FIRST_DAY + place));
-    assert!(picture.share(of_day(29), colors.accent) > 60, "chosen");
+    // White letters and the room for its shadow take the rest.
+    let filled = picture.share(of_day(29), colors.accent);
+    assert!(filled > 50, "chosen: {filled}");
     assert!(picture.share(of_day(28), colors.accent) == 0);
+    // Its shadow lifts it from the others.
+    let chosen = of_day(29);
+    let below = picture.at((chosen.left + chosen.right) / 2, chosen.bottom - 1);
+    assert_ne!(below, colors.paper);
+    // What is chosen is told in two blocks, clear of the days above.
+    let [solar, lunar] = with_widget(|w| match w.page() {
+        Some(Panel::Month(page)) => page.details(),
+        _ => panic!("not open"),
+    })
+    .unwrap()
+    .map(|c| area_in(widget, c));
+    let middle = (solar.top + solar.bottom) / 2;
+    assert_eq!(picture.at(solar.left + 4, middle), colors.lit);
+    assert_eq!(picture.at(lunar.left + 4, middle), colors.lit);
+    assert_eq!(
+        picture.at((solar.right + lunar.left) / 2, middle),
+        colors.paper
+    );
+    assert!(solar.top >= of_day(34).bottom + 4);
     // Letters have fringes of every color: together, more blue than red, or the other way.
     let lean = |place| {
         let day: RECT = of_day(place);
@@ -538,6 +640,20 @@ fn a_page_as_windows_paints_it() {
     click(widget, FIRST_DAY + 2);
     let picture = picture_of(widget);
     picture.keep("widget-10-lich-ngay-khac");
+    let six_weeks = crate::application::clock::ClockTime {
+        year: 2027,
+        month: 5,
+        day: 6,
+        ..some_day()
+    };
+    let go = |time| {
+        test_api::with_app(|app| app.widget_used(WidgetInput::Month(MonthInput::Today(time))));
+    };
+    go(six_weeks);
+    picture_of(widget).keep("widget-16-lich-sau-tuan");
+    go(some_day());
+    click(widget, FIRST_DAY + 2);
+    let picture = picture_of(widget);
     // Today keeps an edge when another day is chosen.
     let today = picture.share(of_day(29), colors.accent);
     assert!((1..30).contains(&today), "{today}");

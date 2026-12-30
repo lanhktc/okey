@@ -27,6 +27,7 @@ use crate::application::launching::{
     decode_request, encode_picture_request, encode_pictures, encode_request, exit_code,
     result_of_exit_code,
 };
+use crate::domain::launcher::BOARD_CAPACITY;
 use crate::domain::shortcut::{IconSource, ShortcutTarget, TargetKind};
 
 /// Argument that makes `okey.exe` a helper. It carries no target: that comes through the
@@ -45,10 +46,17 @@ const EXPORT_MACROS_ARGUMENT: &str = "--export-macros";
 /// Argument that makes `okey.exe` a helper that lets the user pick a macro file and answers
 /// with its content.
 const PICK_ARGUMENT: &str = "--pick-macro-file";
+/// Argument that makes `okey.exe` a helper that lets the user choose files for shortcuts and
+/// answers with their paths. It opens nothing.
+const SHORTCUTS_ARGUMENT: &str = "--pick-shortcuts";
 /// Names offered when saving.
 const LOG_NAME: &str = "okey-nhat-ky.txt";
 const CRASH_NAME: &str = "okey-bao-loi.txt";
 const MACROS_NAME: &str = "okey-go-tat.txt";
+/// Most files taken from one dialog: more than fit on the board.
+const MAX_PICKED: usize = 2 * BOARD_CAPACITY;
+/// Most bytes of their paths, as many as [`MAX_PICKED`] long ones.
+const MAX_PICKED_BYTES: u64 = 1024 * 1024;
 /// How long the pictures may take; after that the shortcuts get the general one.
 const PICTURE_WAIT: Duration = Duration::from_secs(5);
 
@@ -67,6 +75,8 @@ pub(super) enum Helper {
     ExportMacros,
     /// Read the file the user picks.
     PickMacroFile,
+    /// Answer with the files the user chooses for shortcuts.
+    PickShortcuts,
     /// Show the window that converts text.
     TextTools,
 }
@@ -90,6 +100,8 @@ pub(super) fn helper() -> Option<Helper> {
         Some(Helper::ExportMacros)
     } else if argument == PICK_ARGUMENT {
         Some(Helper::PickMacroFile)
+    } else if argument == SHORTCUTS_ARGUMENT {
+        Some(Helper::PickShortcuts)
     } else if argument == text_tools_window::ARGUMENT {
         Some(Helper::TextTools)
     } else {
@@ -131,6 +143,15 @@ pub(super) fn run_helper(helper: Helper, version: &str) -> i32 {
             quiet_crash::restore_default();
             let sent = file_dialog::pick().and_then(|bytes| {
                 let sent = std::io::stdout().write_all(&bytes);
+                sent.map_err(|_| OpenFailure::Other)
+            });
+            exit_code(sent)
+        }
+        Helper::PickShortcuts => {
+            quiet_crash::restore_default();
+            // A path holds no line break.
+            let sent = file_dialog::pick_paths().and_then(|paths| {
+                let sent = std::io::stdout().write_all(paths.join("\n").as_bytes());
                 sent.map_err(|_| OpenFailure::Other)
             });
             exit_code(sent)
@@ -307,7 +328,26 @@ pub(super) fn export_macros(text: &str) -> Result<(), OpenFailure> {
 /// thread.
 pub(super) fn pick_macro_file() -> Result<Vec<u8>, OpenFailure> {
     let exe = system::exe_path().ok_or(OpenFailure::Other)?;
-    pick_with(&exe)
+    pick_with(&exe, PICK_ARGUMENT, file_dialog::MAX_TEXT)
+}
+
+/// Lets a helper process ask the user for files that become shortcuts; their paths, which are
+/// looked at like dropped ones. Runs on a short-lived thread.
+pub(super) fn pick_shortcuts() -> Result<Vec<String>, OpenFailure> {
+    let exe = system::exe_path().ok_or(OpenFailure::Other)?;
+    pick_shortcuts_with(&exe)
+}
+
+fn pick_shortcuts_with(exe: &Path) -> Result<Vec<String>, OpenFailure> {
+    pick_with(exe, SHORTCUTS_ARGUMENT, MAX_PICKED_BYTES).map(|bytes| decode_paths(&bytes))
+}
+
+/// One path per line, as many as can matter. They come from another process: what they lead to
+/// is decided where dropped items are looked at.
+fn decode_paths(bytes: &[u8]) -> Vec<String> {
+    let text = std::str::from_utf8(bytes).unwrap_or_default();
+    let paths = text.split('\n').filter(|path| !path.is_empty());
+    paths.take(MAX_PICKED).map(str::to_owned).collect()
 }
 
 #[allow(
@@ -315,10 +355,10 @@ pub(super) fn pick_macro_file() -> Result<Vec<u8>, OpenFailure> {
     clippy::disallowed_types,
     reason = "starts okey.exe itself as the helper, nothing else"
 )]
-fn pick_with(exe: &Path) -> Result<Vec<u8>, OpenFailure> {
+fn pick_with(exe: &Path, argument: &str, limit: u64) -> Result<Vec<u8>, OpenFailure> {
     use std::process::{Command, Stdio};
     let mut helper = Command::new(exe)
-        .arg(PICK_ARGUMENT)
+        .arg(argument)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -328,13 +368,13 @@ fn pick_with(exe: &Path) -> Result<Vec<u8>, OpenFailure> {
     unsafe { AllowSetForegroundWindow(helper.id()) };
     let mut bytes = Vec::new();
     let read = helper.stdout.take().map(|pipe| {
-        let mut pipe = pipe.take(file_dialog::MAX_TEXT + 1);
+        let mut pipe = pipe.take(limit + 1);
         pipe.read_to_end(&mut bytes)
     });
     let status = helper.wait().map_err(|_| OpenFailure::Other)?;
     result_of_exit_code(status.code().unwrap_or(-1))?;
     match read {
-        Some(Ok(_)) if bytes.len() as u64 <= file_dialog::MAX_TEXT => Ok(bytes),
+        Some(Ok(_)) if bytes.len() as u64 <= limit => Ok(bytes),
         _ => Err(OpenFailure::Other),
     }
 }

@@ -59,6 +59,15 @@ fn it_never_accepts_activation_and_is_a_button_for_screen_readers() {
     let mut button = FloatingButton::new(false).unwrap();
     button.show(view(true, TrayGlyph::Vietnamese));
     let window = button.handle();
+    // SAFETY: valid window; shared cursor of Windows.
+    let (shape, hand) = unsafe {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            GCLP_HCURSOR, GetClassLongPtrW, IDC_HAND,
+        };
+        let shape = GetClassLongPtrW(window, GCLP_HCURSOR);
+        (shape, LoadCursorW(null_mut(), IDC_HAND) as usize)
+    };
+    assert_eq!(shape, hand, "it looks as if it could be clicked");
     let mut class = [0_u16; 32];
     // SAFETY: valid window; `class` is valid for 32 units.
     unsafe {

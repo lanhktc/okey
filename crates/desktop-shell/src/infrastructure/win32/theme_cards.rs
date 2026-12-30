@@ -2,19 +2,21 @@
 //! date converter, a text with an icon. Each is a standard text of Windows, so screen readers
 //! read it and the mouse goes through it.
 
-use windows_sys::Win32::Foundation::{HWND, RECT};
+use windows_sys::Win32::Foundation::{HWND, LPARAM, RECT};
 use windows_sys::Win32::Graphics::Gdi::{
     DT_CENTER, DT_END_ELLIPSIS, DT_NOPREFIX, DT_RIGHT, DT_SINGLELINE, DT_VCENTER, DT_WORDBREAK,
     HDC, HFONT, InvalidateRect,
 };
 
-use windows_sys::Win32::UI::WindowsAndMessaging::GetWindowRect;
+use windows_sys::Win32::UI::Controls::{DRAWITEMSTRUCT, ODS_FOCUS, ODS_NOFOCUSRECT, ODS_SELECTED};
+use windows_sys::Win32::UI::WindowsAndMessaging::{GetWindowRect, WM_GETFONT};
 
-use super::ground::{card, resting, scale_of, without_shadow};
-use super::{ButtonState, Fonts, INNER_RADIUS, RADIUS, Theme, icon};
+use super::ground::{card, raised, resting, scale_of, without_shadow};
+use super::{ButtonState, Fonts, INNER_RADIUS, RADIUS, Theme, entry_text, first_line, icon};
 use crate::application::clock::ClockWords;
+use crate::application::countdown::figures;
 use crate::application::month_page::DayView;
-use crate::infrastructure::win32::controls::{Font, set_text, text_width};
+use crate::infrastructure::win32::controls::{Font, send, set_text, text_width};
 use crate::infrastructure::win32::paint::{Colors, draw_icon, draw_text, fill, frame, inset};
 use crate::infrastructure::win32::surface::{self, Shape, Surface};
 
@@ -41,6 +43,8 @@ pub(super) struct CardFonts {
     pub(super) mode_bold: Font,
     time: Font,
     small: Font,
+    /// The lunar date of the chosen day.
+    small_bold: Font,
     small_icons: Option<Font>,
     /// The time left of a countdown.
     left: Font,
@@ -53,6 +57,7 @@ impl CardFonts {
             mode_bold: Font::bold(dpi, 117),
             time: Font::bold(dpi, 108),
             small: Font::small(dpi, 83),
+            small_bold: Font::bold(dpi, 92),
             small_icons: Font::icons(dpi, SMALL_ICON),
             left: Font::bold(dpi, 400),
         }
@@ -85,7 +90,7 @@ pub(in super::super) enum CardPart {
     Time,
 }
 
-/// The countdown beside the time. Its text is only shown when it is set.
+/// The countdown or the stopwatch beside the time. Its text is only shown when it is set.
 pub(in super::super) struct TimerFace {
     pub(in super::super) text: String,
     /// Counting, or over.
@@ -179,7 +184,7 @@ impl Theme {
         let mut rect = RECT::default();
         // SAFETY: `rect` is valid for writes.
         unsafe { GetWindowRect(control, &mut rect) };
-        let seen = without_shadow(rect, (true, true), |l| self.font.scale(l));
+        let seen = without_shadow(rect, |l| self.font.scale(l));
         match part {
             CardPart::Dates => Some(RECT {
                 right: seen.left + today.block,
@@ -190,6 +195,22 @@ impl Theme {
                 Some(today.time_box(seen, |l| self.font.scale(l)))
             }
         }
+    }
+
+    /// Whether the words of a block are there in full.
+    #[cfg(test)]
+    pub(in super::super) fn fact_fits(&self, control: HWND) -> bool {
+        let mut rect = RECT::default();
+        // SAFETY: `rect` is valid for writes.
+        unsafe { GetWindowRect(control, &mut rect) };
+        let fonts = self.inner.fonts.borrow();
+        let room = rect.right - rect.left - 2 * self.font.scale(FACT_PAD);
+        let text = crate::infrastructure::win32::controls::text_of(control);
+        let mut lines = text.lines();
+        [&fonts.cards().small, &fonts.bold].into_iter().all(|font| {
+            let line = lines.next().unwrap_or_default();
+            font.label_size(self.window, line).0 <= room
+        })
     }
 
     /// Shows a time on its card; `spoken` is the same for screen readers.
@@ -206,7 +227,7 @@ impl Theme {
         // SAFETY: `whole` is valid for writes.
         unsafe { GetWindowRect(control, &mut whole) };
         let s = |length| self.font.scale(length);
-        let seen = without_shadow(whole, (true, true), s);
+        let seen = without_shadow(whole, s);
         // Long dates end where the time begins.
         let free = (seen.right - seen.left - card.room - time - s(BESIDE_TIME)).max(0);
         let dates = self.dates_for(words, free);
@@ -335,7 +356,7 @@ pub(super) fn draw_part_of_today(
 pub(super) fn draw_today(dc: HDC, rect: RECT, today: &Today, normal: HFONT, fonts: &Fonts) {
     let colors = Colors::now();
     let s = |length| fonts.bold.scale(length);
-    let seen = without_shadow(rect, (true, true), s);
+    let seen = without_shadow(rect, s);
     let ground = card(seen, colors, fonts, resting(scale_of(&fonts.bold)));
     surface::paint(dc, rect, colors.face, s(RADIUS + 6), &[ground]);
     if today.card.open == Some(CardPart::Dates) {
@@ -430,6 +451,46 @@ pub(super) fn draw_answer(dc: HDC, rect: RECT, text: &str, normal: HFONT, fonts:
     draw_text(dc, more, lower, (normal, colors.ink), format);
 }
 
+/// Room beside the words of a block.
+const FACT_PAD: i32 = 10;
+
+/// A name and below it a value, as a block on the white board.
+pub(super) fn draw_fact(dc: HDC, rect: RECT, text: &str, fonts: &Fonts) {
+    let colors = Colors::now();
+    let s = |length| fonts.bold.scale(length);
+    let ground = Surface {
+        border: (!colors.shadows).then_some((colors.line, s(1).max(1))),
+        ..plain(rect, s(INNER_RADIUS), colors.lit)
+    };
+    surface::paint(dc, rect, colors.paper, s(INNER_RADIUS + 2), &[ground]);
+    let (name, value) = text.split_once('\n').unwrap_or(("", text));
+    let inside = RECT {
+        left: rect.left + s(FACT_PAD),
+        right: rect.right - s(FACT_PAD),
+        top: rect.top + s(4),
+        bottom: rect.bottom - s(4),
+    };
+    let middle = inside.top + (inside.bottom - inside.top) * 9 / 20;
+    let upper = RECT {
+        bottom: middle,
+        ..inside
+    };
+    let lower = RECT {
+        top: middle,
+        ..inside
+    };
+    let format = LINE | DT_END_ELLIPSIS;
+    let small = fonts.cards().small.handle();
+    draw_text(dc, name, upper, (small, colors.quiet), format);
+    draw_text(
+        dc,
+        value,
+        lower,
+        (fonts.bold.handle(), colors.accent),
+        format,
+    );
+}
+
 /// What a countdown will do, or what is wrong with the number.
 pub(super) fn draw_note(dc: HDC, rect: RECT, text: &str, normal: HFONT, fonts: &Fonts) {
     let colors = Colors::now();
@@ -494,11 +555,12 @@ fn draw_two_lines(dc: HDC, rect: RECT, lines: [(&str, HFONT, u32); 2], above: i3
     }
 }
 
-/// The time left of a countdown in large figures, when it ends, and how far it is.
+/// The time left of a countdown in large figures, when it ends, and how far it is; without
+/// `done` the time of a stopwatch.
 pub(super) fn draw_remaining(
     dc: HDC,
     rect: RECT,
-    (text, done): (&str, u16),
+    (text, done): (&str, Option<u16>),
     normal: HFONT,
     fonts: &Fonts,
 ) {
@@ -518,6 +580,9 @@ pub(super) fn draw_remaining(
         ..rect
     };
     draw_text(dc, details, line, (normal, colors.quiet), LINE | DT_CENTER);
+    let Some(done) = done else {
+        return;
+    };
     let bar = inset_sides(
         RECT {
             top: line.bottom + s(8),
@@ -542,6 +607,99 @@ pub(super) fn draw_remaining(
     surface::paint(dc, part, colors.paper, s(4), &[over]);
 }
 
+/// The second line of a text, quiet and in the middle.
+pub(super) fn draw_below_first(dc: HDC, rect: RECT, text: &str, normal: HFONT) {
+    let colors = Colors::now();
+    fill(dc, rect, colors.paper);
+    let line = text.lines().nth(1).unwrap_or("");
+    draw_text(dc, line, rect, (normal, colors.quiet), LINE | DT_CENTER);
+}
+
+/// Width of the place at the start of a row that starts and pauses it, at 96 DPI.
+pub(in super::super) const ROW_ICON_ROOM: i32 = 36;
+
+/// What a row of [`super::Look::Timed`] shows beside its name, kept by the list with the row.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(in super::super) struct TimedRow {
+    pub(in super::super) seconds: u64,
+    pub(in super::super) is_running: bool,
+}
+
+impl TimedRow {
+    /// As the one number a list keeps with a row.
+    pub(in super::super) fn packed(self) -> LPARAM {
+        // At most 359,999 seconds.
+        let number = self.seconds << 1 | u64::from(self.is_running);
+        LPARAM::try_from(number).unwrap_or(0)
+    }
+
+    fn unpacked(number: usize) -> Self {
+        Self {
+            seconds: number as u64 >> 1,
+            is_running: number & 1 != 0,
+        }
+    }
+}
+
+/// A row of [`super::Look::Timed`]: what a click on its icon does, its name, its time. Each is a
+/// block of its own; the chosen one has the color of what is chosen.
+pub(super) fn draw_timed(request: &DRAWITEMSTRUCT, fonts: &Fonts) {
+    let colors = Colors::now();
+    let s = |length| fonts.bold.scale(length);
+    let (dc, rect) = (request.hDC, request.rcItem);
+    fill(dc, rect, colors.paper);
+    // -1: an empty list that has the keyboard.
+    let Some(index) = usize::try_from(request.itemID.cast_signed()).ok() else {
+        return;
+    };
+    let row = TimedRow::unpacked(request.itemData);
+    let is_chosen = request.itemState & ODS_SELECTED != 0;
+    let place = without_shadow(rect, s);
+    let (back, ink, time_ink) = match (is_chosen, row.is_running) {
+        (true, _) => (colors.accent, colors.on_accent, colors.on_accent),
+        (false, true) => (colors.paper, colors.ink, colors.accent),
+        (false, false) => (colors.paper, colors.ink, colors.quiet),
+    };
+    let block = Surface {
+        border: (!is_chosen).then_some((colors.soft, s(1).max(1))),
+        lift: colors.shadows.then_some(resting(scale_of(&fonts.bold))),
+        ..plain(place, s(INNER_RADIUS), back)
+    };
+    surface::paint(dc, rect, colors.paper, s(RADIUS + 4), &[block]);
+    if let Some(font) = &fonts.icons {
+        let button = RECT {
+            right: rect.left + s(ROW_ICON_ROOM),
+            ..place
+        };
+        let shown = if row.is_running {
+            icon::PAUSE
+        } else {
+            icon::PLAY
+        };
+        let tint = if is_chosen { ink } else { colors.accent };
+        draw_icon(dc, shown, button, (font.handle(), tint));
+    }
+    let text = RECT {
+        left: rect.left + s(ROW_ICON_ROOM + 4),
+        right: place.right - s(PAD),
+        ..place
+    };
+    let normal = send(request.hwndItem, WM_GETFONT, 0, 0) as HFONT;
+    let font = if is_chosen {
+        fonts.bold.handle()
+    } else {
+        normal
+    };
+    let name = entry_text(request.hwndItem, index);
+    draw_text(dc, first_line(&name), text, (font, ink), LINE);
+    let time = (fonts.bold.handle(), time_ink);
+    draw_text(dc, &figures(row.seconds), text, time, LINE | DT_RIGHT);
+    let has_keyboard = request.itemState & ODS_FOCUS != 0;
+    if has_keyboard && request.itemState & ODS_NOFOCUSRECT == 0 {
+        frame(dc, inset(place, s(2)), ink);
+    }
+}
+
 /// A day of the calendar: the day, and beside it, smaller, the one of the lunar month.
 pub(super) fn draw_day(
     dc: HDC,
@@ -553,7 +711,12 @@ pub(super) fn draw_day(
     let colors = Colors::now();
     let s = |length| fonts.bold.scale(length);
     let line = s(1).max(1);
-    let place = inset(rect, line);
+    // The chosen one has a shadow, which needs room.
+    let place = if state.on {
+        without_shadow(rect, s)
+    } else {
+        inset(rect, line)
+    };
     let back = match (state.on, state.pressed, state.hot) {
         (true, ..) => colors.accent,
         (false, true, _) => colors.soft,
@@ -562,6 +725,7 @@ pub(super) fn draw_day(
     };
     let ground = Surface {
         border: (day.is_today && !state.on).then_some((colors.accent, line)),
+        lift: (state.on && colors.shadows).then(|| raised(scale_of(&fonts.bold))),
         ..plain(place, s(INNER_RADIUS), back)
     };
     let mut surfaces = vec![ground];
@@ -599,7 +763,11 @@ pub(super) fn draw_day(
     } else {
         normal
     };
-    let small = fonts.cards().small.handle();
+    let small = if state.on {
+        fonts.cards().small_bold.handle()
+    } else {
+        fonts.cards().small.handle()
+    };
     // Both in the middle together, as if every day had two digits: the columns stay straight.
     let digits = text_width(dc, fonts.heading.handle(), &'0'.to_string()) * 2;
     let left = place.left + (place.right - place.left) / 2 - digits;

@@ -16,7 +16,7 @@ use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     BM_CLICK, CS_DBLCLKS, CallWindowProcW, CreateWindowExW, DestroyWindow, GetClassInfoExW,
-    GetWindowRect, HWND_TOPMOST, IDC_ARROW, LoadCursorW, MA_NOACTIVATE, MONITORINFOF_PRIMARY,
+    GetWindowRect, HWND_TOPMOST, IDC_HAND, LoadCursorW, MA_NOACTIVATE, MONITORINFOF_PRIMARY,
     RegisterClassExW, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER,
     SetWindowPos, ShowWindow, WM_CAPTURECHANGED, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP,
     WM_MOUSEACTIVATE, WM_MOUSEMOVE, WNDCLASSEXW, WNDPROC, WS_EX_LAYERED, WS_EX_NOACTIVATE,
@@ -112,7 +112,7 @@ fn register_class() {
         info.style &= !CS_DBLCLKS;
         info.lpfnWndProc = Some(window_proc);
         info.hInstance = GetModuleHandleW(null());
-        info.hCursor = LoadCursorW(null_mut(), IDC_ARROW);
+        info.hCursor = LoadCursorW(null_mut(), IDC_HAND);
         info.lpszClassName = class.as_ptr();
         RegisterClassExW(&info);
     }

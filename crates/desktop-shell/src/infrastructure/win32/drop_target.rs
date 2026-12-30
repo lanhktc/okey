@@ -28,6 +28,8 @@ const CF_UNICODETEXT: u16 = 13;
 const CF_HDROP: u16 = 15;
 /// Most items looked at in one drop: more than fit on the board.
 const MAX_ITEMS: usize = 2 * BOARD_CAPACITY;
+/// Most of the title of a page that is read; its shortcut shows less.
+const MAX_TITLE_UNITS: usize = 1_024;
 /// Header of a CF_HDROP block.
 const HDROP_HEADER_BYTES: u32 = 20;
 /// Most of a CF_HDROP block that is read.
@@ -37,7 +39,7 @@ const MAX_HDROP_UNITS: usize = MAX_ITEMS * (MAX_LOCATION + 1);
 #[derive(Clone, PartialEq, Eq)]
 pub(super) enum RawItem {
     Path(String),
-    Address(String),
+    Address { url: String, title: Option<String> },
     Unsupported,
 }
 
@@ -143,7 +145,17 @@ impl IDropTarget_Impl for Target_Impl {
 
 /// Format of a web address dragged from a browser; 0 when Windows does not know it.
 fn address_format() -> u16 {
-    let name = wide("UniformResourceLocatorW");
+    format_named("UniformResourceLocatorW")
+}
+
+/// The same with the title of the page: address, line feed, title. Firefox and the browsers
+/// made of Chromium send it.
+fn page_format() -> u16 {
+    format_named("text/x-moz-url")
+}
+
+fn format_named(name: &str) -> u16 {
+    let name = wide(name);
     // SAFETY: NUL-terminated name that outlives the call.
     u16::try_from(unsafe { RegisterClipboardFormatW(name.as_ptr()) }).unwrap_or(0)
 }
@@ -163,24 +175,29 @@ fn as_block(format: u16) -> FORMATETC {
 /// Whether the item offers something a shortcut can be made of. Only the kinds of data are
 /// asked for: nothing of the content is read before the user drops it.
 fn may_fit(data: &IDataObject) -> bool {
-    [CF_HDROP, address_format(), CF_UNICODETEXT]
+    [CF_HDROP, address_format(), page_format(), CF_UNICODETEXT]
         .into_iter()
         .filter(|format| *format != 0)
         // SAFETY: complete description, read during the call.
         .any(|format| unsafe { data.QueryGetData(&as_block(format)) } == S_OK)
 }
 
-/// Files first, then a web address, then text that is a web address.
+/// Files first, then a web address with the title of its page, then text that is a web address.
 pub(super) fn read(data: &IDataObject) -> Vec<RawItem> {
     let files = with_format(data, CF_HDROP, file_names).unwrap_or_default();
     if !files.is_empty() {
         return files.into_iter().map(RawItem::Path).collect();
     }
+    let page = with_format(data, page_format(), page_in).flatten();
+    let (page_url, title) = page.unzip();
+    let title = title.flatten();
     let address = with_format(data, address_format(), text_in)
         .flatten()
+        .or(page_url)
         .or_else(|| with_format(data, CF_UNICODETEXT, text_in).flatten())
         .filter(|t| looks_like_address(t));
-    vec![address.map_or(RawItem::Unsupported, RawItem::Address)]
+    let item = address.map(|url| RawItem::Address { url, title });
+    vec![item.unwrap_or(RawItem::Unsupported)]
 }
 
 /// Asks for one format as a memory block and hands the block to `f`.
@@ -253,6 +270,19 @@ fn file_names(block: *mut core::ffi::c_void) -> Vec<String> {
         // An invalid name keeps its place, so that it is reported.
         .map(|name| String::from_utf16(name).unwrap_or_default())
         .collect()
+}
+
+/// Address and title in a block of [`page_format`]. A broken title does not cost the address.
+fn page_in(block: *mut core::ffi::c_void) -> Option<(String, Option<String>)> {
+    let units = units_of(block, MAX_LOCATION + MAX_TITLE_UNITS)?;
+    let mut lines = units
+        .split(|unit| *unit == 0)
+        .next()?
+        .split(|unit| *unit == u16::from(b'\n'));
+    let address = String::from_utf16(lines.next()?).ok()?.trim().to_owned();
+    let title = lines.next().map(String::from_utf16_lossy);
+    let title = title.map(|t| t.trim().to_owned()).filter(|t| !t.is_empty());
+    Some((address, title))
 }
 
 /// UTF-16 text in a memory block, up to its terminator.

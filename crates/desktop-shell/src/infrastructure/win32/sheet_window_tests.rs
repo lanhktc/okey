@@ -93,6 +93,18 @@ fn the_check_box_is_read_when_a_button_is_pressed() {
 }
 
 #[test]
+fn the_mouse_becomes_a_hand_on_everything_to_press() {
+    use crate::infrastructure::win32::test_picture::is_hand_on;
+    let sheet = SheetWindow::open(sheet(UiLanguage::Vietnamese, false)).unwrap();
+    let hand = |control: HWND| is_hand_on(sheet.window, control);
+    let checks: Vec<_> = sheet.check_boxes().collect();
+    assert!(!checks.is_empty() && checks.iter().all(|c| hand(*c)));
+    assert!(sheet.buttons.iter().all(|b| hand(*b)));
+    let texts = sheet.parts.iter().filter(|p| !checks.contains(p));
+    assert_eq!(texts.filter(|t| hand(**t)).count(), 0);
+}
+
+#[test]
 fn what_is_checked_stands_out() {
     use crate::infrastructure::win32::paint::{Colors, is_high_contrast};
     use crate::infrastructure::win32::test_picture::{area_in, picture_of, use_current_controls};

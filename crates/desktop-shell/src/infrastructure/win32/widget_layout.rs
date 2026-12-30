@@ -25,16 +25,14 @@ impl WidgetWindow {
     }
 
     pub(super) fn apply_font(&self) {
-        let [(vi, _), (en, _)] = self.modes;
-        let [(telex, _), (vni, _)] = self.methods;
+        let [(telex, _), (vni, _), (en, _)] = self.choices;
         for window in [
             self.clock.handle(),
             self.clock.parts()[0],
             self.clock.parts()[1],
-            vi,
-            en,
             telex,
             vni,
+            en,
             self.message,
             self.settings,
             self.text_tools,
@@ -61,46 +59,28 @@ impl WidgetWindow {
                 width,
                 height,
             };
-            self.theme.place_button(*window, area, *look);
+            self.theme.place_button(*window, area);
             x += width + gap;
         }
         x - gap
     }
 
-    /// The choices of a mode and of a typing method on one line, which they fill.
+    /// The ways to type on one line, which they fill.
     fn place_choices(&self, line: Area) {
-        let s = |length| self.theme.font.scale(length);
-        let [(vi, _), (en, _)] = self.modes;
-        let [(telex, _), (vni, _)] = self.methods;
-        let all = [(vi, true), (en, false), (telex, true), (vni, false)];
-        let needed = all.map(|(w, first)| self.theme.width(&text_of(w), choice_look(first)));
-        let free = line.width - s(BETWEEN) - needed.iter().sum::<i32>();
-        let more = free.max(0) / 4;
+        let gap = self.theme.font.scale(GAP);
+        let buttons = self.choices.map(|(button, _)| button);
+        let needed = buttons.map(|b| self.theme.width(&text_of(b), ButtonLook::Mode));
+        let more = (line.width - 2 * gap - needed.iter().sum::<i32>()).max(0) / 3;
         let end = line.x + line.width;
-        let (mut x, mut from) = (line.x, line.x);
-        let [mode, method] = self.names;
-        let groups = [None, Some(mode), None, Some(method)];
-        for (((button, first), width), group) in all.into_iter().zip(needed).zip(groups) {
+        let mut x = line.x;
+        for (i, (button, needed)) in buttons.into_iter().zip(needed).enumerate() {
             // The last one also gets what is left of the division.
-            let is_last = group == Some(method);
-            let area = Area {
-                x,
-                width: if is_last { end - x } else { width + more },
-                ..line
-            };
-            self.theme.place_button(button, area, choice_look(first));
-            x += area.width;
-            if let Some(group) = group {
-                let around = Area {
-                    x: from,
-                    width: x - from,
-                    ..line
-                };
-                self.theme.place_board(group, around);
-                x += s(BETWEEN);
-                from = x;
-            }
+            let width = if i == 2 { end - x } else { needed + more };
+            let area = Area { x, width, ..line };
+            self.theme.place_button(button, area);
+            x += width + gap;
         }
+        self.theme.place_button(self.ways, line);
     }
 
     pub(super) fn layout(&mut self) {
@@ -124,7 +104,7 @@ impl WidgetWindow {
         let under = modes + s(MODES + MARGIN);
         let top = if has_clock {
             let card = line(under, s(CLOCK));
-            self.theme.place_board(self.clock.handle(), card);
+            self.theme.place_button(self.clock.handle(), card);
             // The dates go as far as the card allows.
             self.tell_time();
             let look = dates_look(false);
@@ -136,7 +116,7 @@ impl WidgetWindow {
                 width,
                 height: s(ON_CARD),
             };
-            self.theme.place_button(self.dates, area, look);
+            self.theme.place_button(self.dates, area);
             under + s(CLOCK + MARGIN)
         } else {
             under

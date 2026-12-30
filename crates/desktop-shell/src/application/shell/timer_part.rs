@@ -1,8 +1,9 @@
-//! `ShellApp`: the countdown.
+//! `ShellApp`: the countdown and the stopwatch.
 
 use super::widget_part::Page;
 use super::{Effect, Question, ShellApp};
-use crate::application::countdown::{Countdown, Now, TimerBadge, TimerForm, TimerInput};
+use crate::application::countdown::{Countdown, Now, TimerBadge, TimerForm, TimerInput, TimerPart};
+use crate::application::stopwatch::StopwatchSet;
 use crate::application::text::{self, TextKey};
 use crate::domain::tray::TypingLabel;
 
@@ -12,10 +13,25 @@ impl ShellApp {
         self.settings.utilities.clock && self.settings.utilities.timer
     }
 
-    /// The line below the time; `None`: switched off.
+    /// What stands beside the time; `None`: switched off. There is room for one: the countdown
+    /// goes first, because it ends at a moment the user waits for.
     pub(super) fn timer_badge(&self) -> Option<TimerBadge> {
-        let badge = self.countdown.as_ref().map(Countdown::badge);
-        self.has_timer().then(|| badge.unwrap_or(TimerBadge::Idle))
+        let countdown = self.countdown.as_ref().map(Countdown::badge);
+        let watch = || {
+            self.stopwatches
+                .latest()
+                .map(|s| TimerBadge::Watch(s.watch))
+        };
+        let badge = countdown.or_else(watch).unwrap_or(TimerBadge::Idle);
+        self.has_timer().then_some(badge)
+    }
+
+    /// The half of the page that belongs to what stands beside the time.
+    fn part_to_open(&self) -> TimerPart {
+        match self.timer_badge() {
+            Some(TimerBadge::Watch(_)) => TimerPart::Stopwatch,
+            _ => TimerPart::Countdown,
+        }
     }
 
     /// The label below the floating button when a countdown is over.
@@ -27,11 +43,12 @@ impl ShellApp {
         })
     }
 
-    /// The user did something about the countdown.
+    /// The user did something about the countdown or the stopwatch.
     pub(super) fn timer_used(&mut self, input: TimerInput) {
         if !self.has_timer() {
             return;
         }
+        let part = self.part_to_open();
         let Some(widget) = &mut self.widget else {
             return;
         };
@@ -41,7 +58,14 @@ impl ShellApp {
         };
         match (form, input) {
             (Some(_), TimerInput::Open | TimerInput::Close) => widget.page = None,
-            (None, TimerInput::Open) => widget.page = Some(Page::Timer(TimerForm::new())),
+            (None, TimerInput::Open) => {
+                widget.page = Some(Page::Timer(TimerForm::new(part)));
+                // What stands beside the time is what the user wants to see.
+                let latest = self.stopwatches.latest();
+                if let Some(session) = latest.filter(|_| part == TimerPart::Stopwatch) {
+                    self.stopwatches.choose(session.number);
+                }
+            }
             (Some(form), TimerInput::Typed(text)) => form.typed(text),
             (Some(form), TimerInput::StartTyped(now)) => {
                 if let Some(minutes) = form.minutes() {
@@ -50,6 +74,19 @@ impl ShellApp {
             }
             (Some(_), TimerInput::Start(minutes, now)) => self.start_timer(minutes, &now),
             (Some(_), TimerInput::Stop) => self.stop_timer(),
+            (Some(form), TimerInput::Choose(part)) => form.choose(part),
+            (Some(_), TimerInput::Toggle(now)) => self.stopwatches.toggle(&now),
+            (Some(_), TimerInput::Reset) => self.stopwatches.reset(),
+            (Some(_), TimerInput::Add(now)) => self.stopwatches.add(&now),
+            (Some(_), TimerInput::Remove) => self.stopwatches.remove(),
+            (Some(_), TimerInput::Pick(number)) => {
+                self.stopwatches.choose(number);
+            }
+            (Some(_), TimerInput::ToggleOne(number, now)) => {
+                if self.stopwatches.choose(number) {
+                    self.stopwatches.toggle(&now);
+                }
+            }
             (None, _) => {}
         }
     }
@@ -111,15 +148,16 @@ impl ShellApp {
         }
     }
 
-    /// The user wants to leave: asks first when that would lose a countdown.
+    /// The user wants to leave: asks first when something that runs would be lost.
     pub(super) fn leave(&mut self) {
         let counting = self.countdown.as_ref().filter(|c| c.is_running());
-        match counting.map(Countdown::minutes) {
-            Some(minutes) => {
-                let question = text::leave_timer(minutes, self.language());
-                self.ask(Question::LeaveTimer, question);
-            }
-            None => self.effects.push(Effect::Quit),
+        let minutes = counting.map(Countdown::minutes);
+        let sessions = self.stopwatches.running();
+        if minutes.is_some() || sessions > 0 {
+            let question = text::leave_timer(minutes, sessions, self.language());
+            self.ask(Question::LeaveTimer, question);
+        } else {
+            self.effects.push(Effect::Quit);
         }
     }
 
@@ -129,6 +167,7 @@ impl ShellApp {
             return;
         }
         self.stop_timer();
+        self.stopwatches = StopwatchSet::default();
         if let Some(widget) = &mut self.widget
             && matches!(widget.page, Some(Page::Timer(_)))
         {

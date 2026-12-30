@@ -19,8 +19,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     PostMessageW, RegisterClassExW, SW_RESTORE, SW_SHOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
     SetForegroundWindow, SetWindowPos, ShowWindow, WM_ACTIVATE, WM_APP, WM_CLOSE, WM_COMMAND,
     WM_CTLCOLORSTATIC, WM_DPICHANGED, WM_DRAWITEM, WM_ERASEBKGND, WM_LBUTTONDOWN, WM_NOTIFY,
-    WM_SETFOCUS, WNDCLASSEXW, WS_CAPTION, WS_EX_COMPOSITED, WS_GROUP, WS_MINIMIZEBOX, WS_SYSMENU,
-    WS_TABSTOP,
+    WM_SETCURSOR, WM_SETFOCUS, WNDCLASSEXW, WS_CAPTION, WS_EX_COMPOSITED, WS_GROUP, WS_MINIMIZEBOX,
+    WS_SYSMENU, WS_TABSTOP,
 };
 
 use super::controls::{
@@ -560,7 +560,6 @@ impl SettingsWindow {
                 width: close_width,
                 height: s(BUTTON),
             },
-            CLOSE,
         );
         let left = 2 * margin + s(PAGES_WIDTH);
         let mut row = Row {
@@ -686,6 +685,7 @@ unsafe extern "system" fn window_proc(
     match message {
         WM_ERASEBKGND if theme::draws_ground(window, wparam) => 1,
         WM_LBUTTONDOWN if theme::frame_clicked(window, lparam) => 0,
+        WM_SETCURSOR if theme::sets_cursor(window, wparam) => 1,
         WM_NOTIFY => theme::paints(window, lparam).unwrap_or(0),
         WM_DRAWITEM => LRESULT::from(theme::draws_item(window, lparam)),
         WM_CTLCOLORSTATIC => theme::colors_text(window, wparam, lparam)

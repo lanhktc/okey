@@ -17,6 +17,11 @@ DÙNG
 - Telex hay VNI, kiểu đặt dấu, gõ tắt, tự viết hoa: Cài đặt.
 - Chuyển mã văn bản cũ (TCVN3, VNI Windows) sang Unicode hay ngược lại, bỏ dấu, đổi hoa
   thường: bấm phải biểu tượng ở khay, chọn Chuyển mã văn bản. Chỉ chép chữ, không giữ định dạng.
+- Lối tắt: bấm nút nổi để mở widget, rồi kéo ứng dụng, thư mục hoặc tài liệu vào, hoặc bấm ô +
+  để chọn trên máy. Với trang web đang mở, kéo biểu tượng ở đầu thanh địa chỉ của trình duyệt
+  vào widget. Bấm hai lần để mở.
+- Lịch, hẹn giờ, bấm giờ: trong widget, bấm vào ngày để xem lịch, bấm vào giờ để hẹn giờ hoặc
+  bấm giờ. Hẹn giờ và bấm giờ mất khi thoát OKey.
 - Khởi động cùng Windows: Cài đặt, trang Quyền & riêng tư. OKey không
   tự bật, trừ khi quản trị viên của máy đã quyết định thay bạn.
 
@@ -62,6 +67,11 @@ USE
 - Typing method, tone placement, macros, automatic capitals, language: Settings.
 - Convert old text (TCVN3, VNI Windows) to Unicode or back, remove marks, change capitals:
   right-click the icon, Convert text. Text only, without its layout.
+- Shortcuts: click the floating button to open the widget, then drag applications, folders or
+  documents into it, or click + to choose them. For a web page, drag the icon at the start of
+  the address bar. A double click opens a shortcut.
+- Calendar, timer, stopwatch: in the widget, click the dates for the calendar, the time for the
+  timer and the stopwatch. Both are lost when OKey exits.
 - Start with Windows: Settings, Permissions & privacy. OKey never
   turns it on by itself, unless the administrator of the computer decided so.
 

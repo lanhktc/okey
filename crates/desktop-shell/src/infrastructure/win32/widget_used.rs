@@ -3,9 +3,20 @@
 use super::*;
 
 impl WidgetWindow {
-    /// A key, while a page is open. `true` when it was used.
-    pub(in super::super) fn page_key(&self, key: u16) -> bool {
-        let input = self.panel.as_ref().and_then(|p| p.key(key));
+    /// The mouse is pressed on `control`, while a page is open. `true` when it was used.
+    pub(in super::super) fn page_press(&self, control: HWND, point: POINT) -> bool {
+        let panel = self.panel.as_ref();
+        let input = panel.and_then(|p| p.press(control, point, &self.theme));
+        let is_used = input.is_some();
+        if let Some(input) = input {
+            queue(self.window, input);
+        }
+        is_used
+    }
+
+    /// A key, while a page is open; `repeated`: it is being held down. `true` when it was used.
+    pub(in super::super) fn page_key(&self, key: u16, repeated: bool) -> bool {
+        let input = self.panel.as_ref().and_then(|p| p.key(key, repeated));
         let is_used = input.is_some();
         if let Some(input) = input {
             queue(self.window, input);
@@ -33,16 +44,14 @@ impl WidgetWindow {
         parts.into_iter().find(is_at).filter(|_| has_clock)
     }
 
-    /// Whether the mouse on `control` is to look as if it could click: on the ground only over
-    /// the dates and the time, and on every button of the date pages.
+    /// Whether the mouse on `control` can click something the control does not know about: a part
+    /// of the card, which lies on the ground, or a shortcut in the grid.
     pub(super) fn is_clickable(&self, control: HWND) -> bool {
         if control == self.window {
-            return self.part_at(cursor()).is_some();
+            self.part_at(cursor()).is_some()
+        } else {
+            control == self.board.grid.handle() && self.board.grid.is_shortcut_at(cursor())
         }
-        let page = self.panel.as_ref().map(Panel::frame);
-        control == self.dates
-            || control == self.version
-            || page.is_some_and(|p| p.has_button(control))
     }
 
     /// A part of the card was clicked: it opens its page.
@@ -111,12 +120,12 @@ impl WidgetWindow {
             return None;
         }
         match id {
-            ID_VIETNAMESE => Some(WidgetInput::SetMode(InputMode::Vietnamese)),
-            ID_ENGLISH => Some(WidgetInput::SetMode(InputMode::English)),
-            ID_TELEX => Some(WidgetInput::SetMethod(InputMethod::Telex)),
-            ID_VNI => Some(WidgetInput::SetMethod(InputMethod::Vni)),
+            ID_TELEX => Some(WidgetInput::TypeVietnamese(InputMethod::Telex)),
+            ID_VNI => Some(WidgetInput::TypeVietnamese(InputMethod::Vni)),
+            ID_ENGLISH => Some(WidgetInput::TypeEnglish),
             ID_SETTINGS => Some(WidgetInput::OpenSettings),
             ID_HOME => Some(WidgetInput::OpenHomePage),
+            ID_ADD => Some(WidgetInput::AddShortcut),
             ID_TEXT_TOOLS => Some(WidgetInput::OpenTextTools),
             ID_MONTH => Some(WidgetInput::Month(MonthInput::Open(system::local_time()))),
             ID_TIMER => Some(WidgetInput::Timer(TimerInput::Open)),
@@ -177,6 +186,7 @@ impl WidgetWindow {
                 }
             }
             GridEvent::Key(_) => {}
+            GridEvent::Scrolled => self.board.place_new(&self.theme),
             GridEvent::RenameStarts(item) => {
                 let name = self
                     .board

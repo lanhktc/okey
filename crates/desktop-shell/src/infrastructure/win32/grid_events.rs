@@ -3,8 +3,8 @@
 
 use windows_sys::Win32::Foundation::LPARAM;
 use windows_sys::Win32::UI::Controls::{
-    LVN_BEGINDRAG, LVN_BEGINLABELEDITW, LVN_ENDLABELEDITW, LVN_ITEMACTIVATE, LVN_KEYDOWN, NMHDR,
-    NMITEMACTIVATE, NMLISTVIEW, NMLVDISPINFOW, NMLVKEYDOWN,
+    LVN_BEGINDRAG, LVN_BEGINLABELEDITW, LVN_ENDLABELEDITW, LVN_ENDSCROLL, LVN_ITEMACTIVATE,
+    LVN_KEYDOWN, NMHDR, NMITEMACTIVATE, NMLISTVIEW, NMLVDISPINFOW, NMLVKEYDOWN,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::InSendMessage;
 
@@ -15,6 +15,8 @@ use super::own_message::read_own;
 pub(super) enum GridEvent {
     Activated(i32),
     Key(u16),
+    /// The user scrolled.
+    Scrolled,
     RenameStarts(i32),
     RenameEnds {
         item: i32,
@@ -39,6 +41,7 @@ pub(super) fn read_notification(lparam: LPARAM) -> Option<GridEvent> {
             let event = read_own::<NMITEMACTIVATE>(lparam)?;
             Some(GridEvent::Activated(event.iItem))
         }
+        LVN_ENDSCROLL => Some(GridEvent::Scrolled),
         LVN_KEYDOWN => Some(GridEvent::Key(read_own::<NMLVKEYDOWN>(lparam)?.wVKey)),
         LVN_BEGINDRAG => {
             let event = read_own::<NMLISTVIEW>(lparam)?;

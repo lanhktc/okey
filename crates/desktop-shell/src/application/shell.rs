@@ -43,6 +43,7 @@ use super::settings_form::{
     chord_keys, fields, language_at,
 };
 use super::settings_service::changed;
+use super::stopwatch::StopwatchSet;
 use super::text::{self, TextKey};
 use super::updates::Updates;
 use crate::domain::chord_text::chord_from_shortcut;
@@ -170,10 +171,13 @@ pub struct ShellApp {
     board: LauncherBoard,
     widget: Option<OpenWidget>,
     countdown: Option<Countdown>,
+    stopwatches: StopwatchSet,
     /// Shortcuts being opened right now.
     opening: Vec<ShortcutId>,
     /// So is the page of OKey.
     opening_home_page: bool,
+    /// The dialog to choose shortcuts is open.
+    picking: bool,
     /// The foreground window is full screen.
     full_screen_window: bool,
     /// The taskbar says something is full screen.
@@ -214,8 +218,10 @@ impl ShellApp {
             board: launcher.value,
             widget: None,
             countdown: None,
+            stopwatches: StopwatchSet::default(),
             opening: Vec::new(),
             opening_home_page: false,
+            picking: false,
             full_screen_window: false,
             full_screen_taskbar: false,
             privacy: PrivacyPart::new(PrivacyCenter::start(privacy)),

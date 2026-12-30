@@ -17,6 +17,7 @@ use super::widget_window::WidgetWindow;
 use super::{host, system};
 use crate::application::clock::{ClockTime, clock_line, clock_words, ms_to_next_minute};
 use crate::application::countdown::TimerBadge;
+use crate::application::stopwatch::Stopwatch;
 use crate::application::widget::WidgetLabels;
 use crate::domain::language::UiLanguage;
 
@@ -105,7 +106,9 @@ impl Clock {
     }
 
     /// Shows the time of now, and comes back when it is no longer right. `None`: switched off.
-    /// `card`: what else is on it; `timer`: the countdown there.
+    /// `card`: what else is on it; `timer`: what stands beside the time; `watch`: the stopwatch
+    /// whose seconds the open page follows. Then another one beside the time waits for the same
+    /// moment: one look a second is enough.
     /// Returns midnight of that day.
     pub(super) fn tell(
         &self,
@@ -113,6 +116,7 @@ impl Clock {
         theme: &Theme,
         mut card: TodayCard,
         timer: Option<(TimerBadge, &WidgetLabels)>,
+        watch: Option<Stopwatch>,
     ) -> Option<ClockTime> {
         let Some(language) = language else {
             set_text(self.line, "");
@@ -134,6 +138,9 @@ impl Clock {
         let moment = system::now();
         let now = moment.time;
         let mut wait = ms_to_next_minute(&now);
+        if let Some(watch) = watch {
+            wait = wait.min(watch.ms_to_next_second(&moment));
+        }
         // Without the time left: a text that changes every second only disturbs.
         let mut spoken = clock_line(&now, language);
         card.timer = timer.map(|(badge, labels)| {
@@ -143,6 +150,12 @@ impl Clock {
                 TimerBadge::Running(running) => {
                     wait = wait.min(running.ms_to_next_second(&moment));
                     running.words(&moment, language).left
+                }
+                TimerBadge::Watch(latest) => {
+                    if watch.is_none() {
+                        wait = wait.min(latest.ms_to_next_second(&moment));
+                    }
+                    latest.words(&moment)
                 }
             };
             let is_over = badge == TimerBadge::Over;

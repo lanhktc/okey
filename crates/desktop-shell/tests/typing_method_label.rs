@@ -66,7 +66,7 @@ fn che_do_tieng_anh_hoac_khong_go_duoc_thi_khong_co_the() {
 fn doi_kieu_go_hay_bang_ma_o_cho_nao_thi_the_cung_doi_ngay() {
     let mut w = World::new();
     w.open_widget();
-    w.used(WidgetInput::SetMethod(InputMethod::Vni));
+    w.used(WidgetInput::TypeVietnamese(InputMethod::Vni));
     assert_eq!(label(&w), Some(("VNI", false)));
     w.open_page(0);
     w.select(FieldId::InputMethod, 0);

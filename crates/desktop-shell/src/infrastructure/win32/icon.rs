@@ -1,4 +1,4 @@
-//! Tray icon pixels → `HICON`.
+//! Pixels → `HICON`.
 
 use windows_sys::Win32::Graphics::Gdi::{CreateBitmap, DeleteObject};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
@@ -14,12 +14,20 @@ pub(super) struct Icon(HICON);
 impl Icon {
     /// Draws `icon` at `size` × `size` pixels.
     pub(super) fn draw(icon: TrayIcon, size: u32) -> Option<Self> {
-        let pixels = rasterize(icon, size);
+        Self::of(&rasterize(icon, size), size)
+    }
+
+    /// An icon of `size` × `size` pixels, alpha in the highest byte.
+    pub(super) fn of(pixels: &[u32], size: u32) -> Option<Self> {
+        let count = usize::try_from(size.checked_mul(size)?).ok()?;
         let side = i32::try_from(size).ok().filter(|s| *s > 0)?;
+        if pixels.len() != count {
+            return None;
+        }
         // A mask of zeros: transparency comes from the alpha channel. Rows are 16-bit aligned.
         let mask = vec![0_u8; usize::try_from(size.div_ceil(16) * 2 * size).ok()?];
-        // SAFETY: `pixels` holds size × size 32-bit pixels and `mask` size rows of 1-bit
-        // pixels, both read during the calls only.
+        // SAFETY: `pixels` holds size × size 32-bit pixels (checked above) and `mask` size
+        // rows of 1-bit pixels, both read during the calls only.
         let (color, mask) = unsafe {
             (
                 CreateBitmap(side, side, 1, 32, pixels.as_ptr().cast()),

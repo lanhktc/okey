@@ -6,19 +6,21 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{GetWindowRect, WM_TIMER};
 
 use super::*;
 use crate::application::launching::OpenFailure;
+use crate::application::menu::MenuCommand;
 use crate::domain::language::UiLanguage;
 use crate::infrastructure::win32::host::with_widget;
 use crate::infrastructure::win32::widget_clock::TIMER_CLOCK;
 use crate::infrastructure::win32::widget_window::{WidgetWindow, next_input};
 
-const VIETNAMESE: i32 = 11;
 const ENGLISH: i32 = 12;
+const TELEX: i32 = 13;
 const VNI: i32 = 14;
 const GRID: i32 = 15;
 const SETTINGS: i32 = 17;
 const TEXT_TOOLS: i32 = 18;
 const DATES: i32 = 19;
 const HOME: i32 = 20;
+const ADD: i32 = 21;
 
 fn open_widget(r: &Running) -> HWND {
     send(
@@ -233,9 +235,8 @@ fn mode_method_and_settings_are_reached_from_the_widget() {
     let widget = open_widget(&r);
     click(widget, ENGLISH);
     assert_eq!(test_api::glyph(), TrayGlyph::English);
-    click(widget, VIETNAMESE);
-    assert_eq!(test_api::glyph(), TrayGlyph::Vietnamese);
     click(widget, VNI);
+    assert_eq!(test_api::glyph(), TrayGlyph::Vietnamese, "one click");
     assert_eq!(
         r.saved.borrow().settings.input.typing.input_method,
         InputMethod::Vni
@@ -248,6 +249,54 @@ fn mode_method_and_settings_are_reached_from_the_widget() {
     test_api::with_app(|app| app.text_tools_opened(Ok(())));
     click(widget, SETTINGS);
     assert!(test_api::settings_window().is_some());
+    test_api::finish();
+}
+
+#[test]
+fn one_of_the_three_ways_to_type_is_always_chosen_and_nothing_else_changes() {
+    use self::widget_page_tests::is_shown;
+    use crate::infrastructure::win32::controls::is_checked;
+    use crate::infrastructure::win32::test_picture::{area_in, picture_of, use_current_controls};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GWL_STYLE, GetWindowLongPtrW, WS_TABSTOP};
+    use_current_controls();
+    let r = running("OkeyHostTest49");
+    let widget = open_widget(&r);
+    let all = [TELEX, VNI, ENGLISH].map(|id| item(widget, id));
+    let places = || {
+        all.map(|c| {
+            let a = area_in(widget, c);
+            (a.left, a.top, a.right, a.bottom)
+        })
+    };
+    let before = places();
+    let is_only = |chosen: i32| {
+        for (id, c) in [TELEX, VNI, ENGLISH].into_iter().zip(all) {
+            assert!(is_shown(c) && is_enabled(c));
+            assert_eq!(is_checked(c), id == chosen, "{id}, chosen {chosen}");
+            // The keyboard coming to another one would choose it.
+            // SAFETY: valid window of this thread.
+            let style = unsafe { GetWindowLongPtrW(c, GWL_STYLE) };
+            assert_eq!(style & WS_TABSTOP as isize != 0, id == chosen, "{id}");
+        }
+        assert_eq!(places(), before, "nothing moves under the mouse");
+    };
+    is_only(TELEX);
+    click(widget, ENGLISH);
+    is_only(ENGLISH);
+    picture_of(widget).keep("widget-tieng-anh");
+    click(widget, VNI);
+    is_only(VNI);
+    picture_of(widget).keep("widget-vni");
+    // As the shortcut key and the tray menu do.
+    let choose = |command| test_api::with_app(|app| app.menu_command(command));
+    choose(MenuCommand::SetMode(InputMode::English));
+    pump();
+    is_only(ENGLISH);
+    choose(MenuCommand::SetMode(InputMode::Vietnamese));
+    pump();
+    is_only(VNI);
+    click(widget, TELEX);
+    is_only(TELEX);
     test_api::finish();
 }
 
@@ -384,10 +433,30 @@ fn a_dropped_item_is_looked_at_on_another_thread_and_added() {
         .join("notepad.exe");
     let items = vec![
         RawItem::Path(file.display().to_string()),
-        RawItem::Address("https://a.com".into()),
+        RawItem::Address {
+            url: "https://a.com".into(),
+            title: Some("Trang a".into()),
+        },
     ];
     crate::infrastructure::win32::host::dropped(items);
-    wait_until(|| grid_names(&r) == ["notepad", "a.com"]);
+    wait_until(|| grid_names(&r) == ["notepad", "Trang a"]);
+    // Web shortcuts have a picture of their own, the same for one site.
+    let more = [
+        "https://a.com/2",
+        "https://b.org",
+        "https://docs.example.net",
+    ];
+    let more = more.map(|url| RawItem::Address {
+        url: url.to_owned(),
+        title: None,
+    });
+    crate::infrastructure::win32::host::dropped(more.to_vec());
+    wait_until(|| grid_names(&r).len() == 5);
+    wait_until(|| !with_widget(|w| w.pictures_missing()).unwrap());
+    let picture = |i| with_widget(|w| w.picture_in_the_grid(i)).unwrap().unwrap();
+    assert!(picture(1) == picture(2) && picture(1) != picture(3));
+    assert!(picture(0) != picture(1) && picture(3) != picture(4));
+    crate::infrastructure::win32::test_picture::picture_of(open_widget(&r)).keep("widget-17-web");
     // Then its target is checked, again on another thread.
     wait_until(|| {
         let mut health = None;
@@ -587,7 +656,10 @@ fn pictures_of_real_files_are_loaded_a_few_at_a_time() {
         .iter()
         .map(|n| RawItem::Path(folder.join(n).display().to_string()))
         .collect();
-    items.extend((0..8).map(|i| RawItem::Address(format!("https://a.com/{i}"))));
+    items.extend((0..8).map(|i| RawItem::Address {
+        url: format!("https://a.com/{i}"),
+        title: None,
+    }));
     crate::infrastructure::win32::host::dropped(items);
     wait_until(|| grid_names(&r).len() == 12);
     pump();
@@ -661,6 +733,8 @@ fn the_hint_of_an_empty_board_is_not_painted_over_by_the_grid() {
 mod widget_drag_tests;
 #[path = "widget_page_tests.rs"]
 mod widget_page_tests;
+#[path = "widget_stopwatch_tests.rs"]
+mod widget_stopwatch_tests;
 #[path = "widget_timer_tests.rs"]
 mod widget_timer_tests;
 

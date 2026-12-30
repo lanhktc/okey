@@ -156,23 +156,36 @@ fn share_after(passed_ms: u64, is_still: bool) -> f32 {
     1.0 - (-f32::from(passed) / PACE_MS).exp()
 }
 
-/// The place after the last shortcut, for shortcuts with these bounds; `None` when it is not
-/// visible.
-pub(super) fn next_place(area: RECT, items: &[RECT], spacing: (i32, i32)) -> Option<Area> {
-    let (first, last) = (items.first()?, items.last()?);
+/// The place after the last shortcut, for shortcuts with these bounds: a square of `side`,
+/// in an empty grid `top` below its edge. `None` when it is not visible.
+pub(super) fn next_place(
+    area: RECT,
+    items: &[RECT],
+    spacing: (i32, i32),
+    (side, top): (i32, i32),
+) -> Option<Area> {
     let middle = |r: &RECT| i32::midpoint(r.left, r.right);
-    let (mut x, mut top) = (middle(last) + spacing.0, last.top);
-    if x + spacing.0 / 2 > area.right {
-        (x, top) = (middle(first), last.top + spacing.1);
-    }
-    let side = (first.bottom - first.top).min(spacing.0);
+    let (x, top) = match (items.first(), items.last()) {
+        (Some(first), Some(last)) => {
+            let x = middle(last) + spacing.0;
+            if x + spacing.0 / 2 > area.right {
+                (middle(first), last.top + spacing.1)
+            } else {
+                (x, last.top)
+            }
+        }
+        _ => (spacing.0 / 2, top),
+    };
+    let side = side.min(spacing.0);
+    // The grid does not scroll far enough for the last few pixels: then it lies a little higher.
+    let below = (top + side - area.bottom).max(0);
     let place = Area {
         x: x - side / 2,
-        y: top,
+        y: top - below,
         width: side,
         height: side,
     };
-    (top + side <= area.bottom).then_some(place)
+    (top - below >= area.top && below <= side / 4).then_some(place)
 }
 
 /// The picture of the shortcut under the mouse: a small window that lets the mouse through and
@@ -341,7 +354,7 @@ mod tests {
         };
         let place = |count: i32, area| {
             let items: Vec<_> = (0..count).map(item).collect();
-            next_place(area, &items, (80, 70)).map(|a| (a.x, a.y, a.width, a.height))
+            next_place(area, &items, (80, 70), (50, 4)).map(|a| (a.x, a.y, a.width, a.height))
         };
         assert_eq!(place(2, area), Some((175, 5, 50, 50)));
         assert_eq!(place(5, area), Some((15, 75, 50, 50)), "next row");
@@ -350,6 +363,11 @@ mod tests {
             ..area
         };
         assert_eq!(place(5, low), None, "not visible");
-        assert_eq!(place(0, area), None);
+        let nearly = RECT {
+            bottom: 120,
+            ..area
+        };
+        assert_eq!(place(5, nearly), Some((15, 70, 50, 50)), "a little higher");
+        assert_eq!(place(0, area), Some((15, 4, 50, 50)), "the first one");
     }
 }

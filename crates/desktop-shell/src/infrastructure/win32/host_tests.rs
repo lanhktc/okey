@@ -560,6 +560,7 @@ fn set_focus(window: HWND) {
 /// Runs a scenario about the keyboard focus until nothing on the desktop interferes: another
 /// program coming to the front takes the focus away from this thread at any moment. A wrong
 /// result (focus on another control) fails at once; only "no focus at all" is tried again.
+#[track_caller]
 fn undisturbed(mut scenario: impl FnMut() -> HWND, expected: HWND) {
     for _ in 0..20 {
         let got = scenario();

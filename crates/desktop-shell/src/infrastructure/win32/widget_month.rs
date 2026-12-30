@@ -17,6 +17,7 @@ use crate::application::month_page::{MOST_DAYS, MonthInput, MonthView, WEEK};
 use crate::application::widget::WidgetInput;
 
 const SS_CENTER: u32 = 0x0001;
+const SS_OWNERDRAW: u32 = 0x000D;
 
 const ID_EARLIER: usize = 41;
 const ID_LATER: usize = 42;
@@ -24,7 +25,10 @@ const ID_FIRST_DAY: usize = 100;
 
 // Lengths at 96 DPI.
 const WEEKDAY: i32 = 20;
-const DETAIL: i32 = 19;
+/// The two blocks about the chosen day, clear of the days and of the edge of the card.
+const DETAIL: i32 = 40;
+const ABOVE_DETAIL: i32 = 6;
+const BELOW_DETAIL: i32 = 10;
 const GAP: i32 = 6;
 
 const EARLIER: ButtonLook = ButtonLook::Flat(icon::EARLIER);
@@ -68,14 +72,12 @@ impl MonthPanel {
             frame.button("", style, ID_FIRST_DAY + place, ButtonLook::Day, theme)
         });
         let days = days.collect();
-        let accent = Look::Text(TextLook::Accent);
-        let quiet = Look::Text(TextLook::OnBoard(false));
-        let details = [
-            frame.text("", line | WS_GROUP, accent, theme),
-            frame.text("", line, quiet, theme),
-        ];
+        let details = [WS_GROUP, 0].map(|group| {
+            let look = Look::Fact;
+            frame.text("", SS_OWNERDRAW | group, look, theme)
+        });
         frame.complete(before, theme);
-        let this = Self {
+        Self {
             frame,
             earlier,
             later,
@@ -84,13 +86,7 @@ impl MonthPanel {
             details,
             count: 0,
             selected: 0,
-        };
-        this.apply_font(theme);
-        this
-    }
-
-    pub(super) fn apply_font(&self, theme: &Theme) {
-        theme.apply_bold(self.details[0]);
+        }
     }
 
     pub(super) fn is_day(&self, control: HWND) -> bool {
@@ -115,8 +111,8 @@ impl MonthPanel {
         for (control, text) in self.weekdays.iter().zip(l.weekdays) {
             set_text(*control, text);
         }
-        for (control, text) in self.details.into_iter().zip(&view.details) {
-            set_text(control, text);
+        for (control, (name, value)) in self.details.into_iter().zip(&view.details) {
+            set_text(control, &format!("{name}\n{value}"));
         }
         for (place, control) in self.days.iter().enumerate() {
             let day = view.days.get(place).and_then(Option::as_ref);
@@ -171,9 +167,9 @@ impl MonthPanel {
             place(*control, area);
         }
         let top = y + s(WEEKDAY);
-        let bottom = area.y + area.height - s(GAP) - 2 * s(DETAIL);
+        let bottom = area.y + area.height - s(BELOW_DETAIL + DETAIL);
         let rows = i32::try_from(self.count.div_ceil(WEEK)).unwrap_or(1).max(1);
-        let row = |i: i32| top + (bottom - s(4) - top).max(0) * i / rows;
+        let row = |i: i32| top + (bottom - s(ABOVE_DETAIL) - top).max(0) * i / rows;
         for (i, control) in (0..).zip(&self.days) {
             let (x, y) = (i % 7, i / 7);
             let area = if y < rows {
@@ -188,11 +184,12 @@ impl MonthPanel {
             };
             place(*control, area);
         }
+        let width = (area.width - 2 * s(PAD) - s(GAP)) / 2;
         for (i, control) in (0..).zip(self.details) {
             let area = Area {
-                x: area.x + s(PAD),
-                y: bottom + i * s(DETAIL),
-                width: area.width - 2 * s(PAD),
+                x: area.x + s(PAD) + i * (width + s(GAP)),
+                y: bottom,
+                width,
                 height: s(DETAIL),
             };
             place(control, area);
@@ -239,6 +236,18 @@ impl MonthPanel {
             _ => return None,
         };
         Some(WidgetInput::Month(input))
+    }
+
+    /// The blocks about the chosen day.
+    #[cfg(test)]
+    pub(super) fn details(&self) -> [HWND; 2] {
+        self.details
+    }
+
+    /// Whether nothing in them is cut.
+    #[cfg(test)]
+    pub(super) fn texts_fit(&self, theme: &Theme) -> bool {
+        self.details.iter().all(|c| theme.fact_fits(*c))
     }
 
     /// The days that are shown.

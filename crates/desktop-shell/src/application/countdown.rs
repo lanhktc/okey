@@ -2,7 +2,8 @@
 //! lives only in memory.
 
 use super::clock::ClockTime;
-use super::text::{TextKey, text};
+use super::stopwatch::{Stopwatch, StopwatchSet};
+use super::text::{TextKey, session_row, text};
 use crate::domain::language::UiLanguage;
 
 /// Minutes that can be set.
@@ -38,6 +39,25 @@ impl Now {
     }
 }
 
+/// "24:31", and from an hour on "1:24:31".
+pub(crate) fn figures(seconds: u64) -> String {
+    let (minutes, second) = (seconds / 60, seconds % 60);
+    if minutes < 60 {
+        format!("{minutes:02}:{second:02}")
+    } else {
+        format!("{}:{:02}:{second:02}", minutes / 60, minutes % 60)
+    }
+}
+
+/// The two halves of the page.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TimerPart {
+    /// Counts down to a moment and tells the user.
+    Countdown,
+    /// Counts up until the user stops it.
+    Stopwatch,
+}
+
 /// What the user did.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TimerInput {
@@ -53,6 +73,20 @@ pub enum TimerInput {
     StartTyped(Now),
     /// Stopped it.
     Stop,
+    /// Chose the other half of the page.
+    Choose(TimerPart),
+    /// Started or paused the chosen session of the stopwatch, or let it go on.
+    Toggle(Now),
+    /// Set the chosen session back to the beginning.
+    Reset,
+    /// Wants another session, which starts at once.
+    Add(Now),
+    /// Removed the chosen session.
+    Remove,
+    /// Chose the session with this number.
+    Pick(u8),
+    /// The same, and started or paused it, or let it go on.
+    ToggleOne(u8, Now),
 }
 
 /// A countdown, running or over (`Countdown` of the domain model).
@@ -181,17 +215,12 @@ impl RunningTimer {
     pub fn words(&self, now: &Now, language: UiLanguage) -> RunningWords {
         let left = self.left_ms(now);
         let seconds = left.div_ceil(SECOND_MS);
-        let (minutes, second) = (seconds / 60, seconds % 60);
         let end = now.clock_at(i64::try_from(left).unwrap_or_default());
         let set = minutes_text(self.minutes, language);
         let whole = u64::from(self.minutes) * MINUTE_MS;
         let done = 1000 - (left * 1000 / whole.max(1)).min(1000);
         RunningWords {
-            left: if minutes < 60 {
-                format!("{minutes:02}:{second:02}")
-            } else {
-                format!("{}:{:02}:{second:02}", minutes / 60, minutes % 60)
-            },
+            left: figures(seconds),
             details: match language {
                 UiLanguage::Vietnamese => format!("Hết giờ lúc {end} · đặt {set}"),
                 UiLanguage::English => format!("Ends at {end} · set to {set}"),
@@ -207,13 +236,15 @@ impl RunningTimer {
     }
 }
 
-/// The small line below the time.
+/// What stands beside the time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TimerBadge {
     /// Nothing is set.
     Idle,
     /// Time left.
     Running(RunningTimer),
+    /// The session of the stopwatch started last, when no countdown needs the place.
+    Watch(Stopwatch),
     /// Over.
     Over,
 }
@@ -252,6 +283,32 @@ pub struct TimerLabels {
     pub over: &'static str,
     /// What will happen.
     pub info: &'static str,
+    /// The halves of the page: the countdown, the stopwatch.
+    pub parts: [&'static str; 2],
+    /// The one button of the stopwatch: start, pause, go on.
+    pub watch: [&'static str; 3],
+    /// Sets the stopwatch back.
+    pub reset: &'static str,
+    /// Starts another session.
+    pub add: &'static str,
+    /// Removes the chosen session.
+    pub remove: &'static str,
+    /// Name of the list of sessions.
+    pub sessions: &'static str,
+    /// What the stopwatch does while nobody looks.
+    pub watch_info: &'static str,
+}
+
+impl TimerLabels {
+    /// What the button of `watch` does now.
+    pub fn go(&self, watch: &Stopwatch) -> &'static str {
+        let [start, pause, go_on] = self.watch;
+        match (watch.is_running(), watch.is_unused()) {
+            (true, _) => pause,
+            (false, true) => start,
+            (false, false) => go_on,
+        }
+    }
 }
 
 /// The page as shown.
@@ -259,6 +316,12 @@ pub struct TimerLabels {
 pub struct TimerView {
     /// Labels.
     pub labels: TimerLabels,
+    /// The half that is shown.
+    pub part: TimerPart,
+    /// The sessions of the stopwatch.
+    pub watches: StopwatchSet,
+    /// For each of them its name, and on a second line what it does.
+    pub rows: Vec<String>,
     /// The countdown.
     pub state: TimerState,
     /// Number in the box when the page was opened.
@@ -267,14 +330,29 @@ pub struct TimerView {
     pub refusal: Option<&'static str>,
 }
 
+impl TimerView {
+    /// The stopwatch of the chosen session.
+    pub fn watch(&self) -> Stopwatch {
+        self.watches.chosen().watch
+    }
+}
+
 /// The page while it is open.
 pub(crate) struct TimerForm {
+    part: TimerPart,
     typed: String,
 }
 
 impl TimerForm {
-    pub(crate) fn new() -> Self {
-        Self { typed: "45".into() }
+    pub(crate) fn new(part: TimerPart) -> Self {
+        Self {
+            part,
+            typed: "45".into(),
+        }
+    }
+
+    pub(crate) fn choose(&mut self, part: TimerPart) {
+        self.part = part;
     }
 
     pub(crate) fn typed(&mut self, text: String) {
@@ -286,7 +364,12 @@ impl TimerForm {
         self.typed.parse().ok().filter(|m| MINUTES.contains(m))
     }
 
-    pub(crate) fn view(&self, countdown: Option<&Countdown>, language: UiLanguage) -> TimerView {
+    pub(crate) fn view(
+        &self,
+        countdown: Option<&Countdown>,
+        watches: &StopwatchSet,
+        language: UiLanguage,
+    ) -> TimerView {
         let t = |key| text(key, language);
         TimerView {
             labels: TimerLabels {
@@ -300,7 +383,27 @@ impl TimerForm {
                 stop: t(TextKey::TimerStop),
                 over: t(TextKey::TimerOver),
                 info: t(TextKey::TimerInfo),
+                parts: [
+                    t(TextKey::TimerPartCountdown),
+                    t(TextKey::TimerPartStopwatch),
+                ],
+                watch: [
+                    t(TextKey::WatchStart),
+                    t(TextKey::WatchPause),
+                    t(TextKey::WatchGoOn),
+                ],
+                reset: t(TextKey::WatchReset),
+                add: t(TextKey::WatchAdd),
+                remove: t(TextKey::WatchRemove),
+                sessions: t(TextKey::WatchSessions),
+                watch_info: t(TextKey::WatchInfo),
             },
+            part: self.part,
+            rows: {
+                let sessions = watches.sessions().iter();
+                sessions.map(|s| session_row(s, language)).collect()
+            },
+            watches: watches.clone(),
             state: countdown.map_or(TimerState::Idle, |c| c.state(language)),
             typed: self.typed.clone(),
             refusal: self

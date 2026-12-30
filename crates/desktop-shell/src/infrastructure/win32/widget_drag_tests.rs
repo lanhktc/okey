@@ -254,18 +254,83 @@ fn shortcuts_that_come_or_go_during_a_drag_are_not_lost() {
 
 #[test]
 fn an_item_from_another_window_lights_the_board_up() {
+    use crate::infrastructure::win32::paint::Colors;
+    use crate::infrastructure::win32::test_picture::{area_in, picture_of, use_current_controls};
+    use_current_controls();
     let r = running("OkeyHostTest43");
-    open_widget(&r);
+    let widget = open_widget(&r);
     let parts = || with_widget(|w| w.board_parts()).unwrap();
     assert!(width_of(parts().hint) > 0, "an empty board explains itself");
-    let over = |on| {
-        with_widget(|w| w.item_over(on));
-        width_of(parts().new_place) > 0
-    };
-    assert!(!over(true) && !over(false), "the hint says it already");
+    assert!(
+        width_of(parts().new_place) > 0,
+        "and there is a place to click"
+    );
     drop_programs(&["a"]);
     assert_eq!(width_of(parts().hint), 0);
-    assert!(over(true) && !over(false));
+    let picture = |on| {
+        with_widget(|w| w.item_over(on));
+        picture_of(widget)
+    };
+    let (rest, over) = (picture(false), picture(true));
+    let place = area_in(widget, parts().new_place);
+    let accent = Colors::now().accent;
+    assert!(over.share(place, accent) > rest.share(place, accent));
+    test_api::finish();
+}
+
+#[test]
+fn the_place_with_the_plus_follows_the_last_shortcut_and_asks_for_more() {
+    use crate::infrastructure::win32::test_picture::{area_in, picture_of, use_current_controls};
+    use windows_sys::Win32::UI::WindowsAndMessaging::WM_VSCROLL;
+    use_current_controls();
+    let r = running("OkeyHostTest51");
+    let widget = open_widget(&r);
+    let place = || {
+        let place = with_widget(|w| w.board_parts()).unwrap().new_place;
+        area_in(widget, place)
+    };
+    let first = place();
+    picture_of(widget).keep("widget-18-cong-trong");
+    let hint = with_widget(|w| w.board_parts()).unwrap().hint;
+    let hint = area_in(widget, hint);
+    assert!(first.right <= hint.left || first.bottom <= hint.top);
+    drop_programs(&["a", "b"]);
+    let third = place();
+    assert!(third.left > first.right && (third.top - first.top).abs() < 6);
+    assert_eq!(third.right - third.left, first.right - first.left);
+    picture_of(widget).keep("widget-19-cong");
+    // In tests no dialog opens, and OKey says so.
+    let message = || with_widget(|w| w.message_shown()).unwrap();
+    assert!(!message().contains("hộp chọn"));
+    click(widget, ADD);
+    assert!(message().contains("hộp chọn"), "{}", message());
+    // More than a row, and more than the widget shows at once.
+    let names: Vec<_> = (0..7).map(|i| format!("c{i}")).collect();
+    drop_programs(&names.iter().map(String::as_str).collect::<Vec<_>>());
+    let next_row = place();
+    assert!(next_row.top > third.top);
+    picture_of(widget).keep("widget-20-cong-hang-hai");
+    let names: Vec<_> = (0..30).map(|i| format!("d{i}")).collect();
+    drop_programs(&names.iter().map(String::as_str).collect::<Vec<_>>());
+    let hidden = place();
+    assert!(hidden.right == hidden.left, "below what is shown");
+    assert!(!is_enabled(item(widget, ADD)), "nor for the Tab key");
+    // Scrolled to the end it is there.
+    let grid = item(widget, GRID);
+    // SB_BOTTOM, as the End of the scroll bar.
+    send(grid, WM_VSCROLL, 7, 0);
+    pump();
+    let last = place();
+    let around = area_in(widget, grid);
+    assert!(last.right > last.left && last.bottom <= around.bottom && last.top >= around.top);
+    // While a page is open it is out of the way, scrolled or not.
+    click(widget, DATES);
+    assert!(!is_enabled(item(widget, ADD)));
+    send(grid, WM_VSCROLL, 7, 0);
+    assert!(!is_enabled(item(widget, ADD)));
+    click(widget, DATES);
+    send(grid, WM_VSCROLL, 7, 0);
+    assert!(is_enabled(item(widget, ADD)));
     test_api::finish();
 }
 
@@ -286,24 +351,32 @@ fn the_widget_shows_what_is_chosen_and_nothing_jumps_when_a_shortcut_is_picked_u
     let picture = picture_of(widget);
     picture.keep("widget-1-trong");
     let share = |id| picture.share(area_in(widget, item(widget, id)), colors.accent);
-    assert!(share(VIETNAMESE) > 50, "chosen");
+    assert!(share(TELEX) > 50, "chosen");
     assert!(share(ENGLISH) < 20 && share(VNI) < 20, "not chosen");
     // What OKey is for comes first and is larger than everything else in the widget.
     let area = |id| area_in(widget, item(widget, id));
     let height = |r: RECT| r.bottom - r.top;
-    for id in [VIETNAMESE, ENGLISH, VNI] {
+    for id in [TELEX, VNI, ENGLISH] {
         assert!(area(id).bottom <= area(DATES).top, "above the dates");
         assert!(height(area(id)) > height(area(SETTINGS)));
+    }
+    // Each way to type is a block of its own: white unless chosen, with the ground between.
+    let [telex, vni, english] = [TELEX, VNI, ENGLISH].map(area);
+    let middle = (telex.top + telex.bottom) / 2;
+    for (a, b) in [(telex, vni), (vni, english)] {
+        assert_eq!(picture.at((a.right + b.left) / 2, middle), colors.face);
+    }
+    for block in [vni, english] {
+        assert_eq!(picture.at(block.left + 12, middle), colors.paper);
     }
     // The card with the dates keeps its round corners behind the button on it.
     let button = area(DATES);
     assert_eq!(picture.at(button.left - 2, button.top + 4), colors.paper);
     assert_ne!(picture.at(409, 91), colors.paper, "a square corner");
-    // The groups are there for screen readers only.
-    for group in with_widget(|w| w.groups()).unwrap() {
-        // SAFETY: valid window of this thread.
-        unsafe { ShowWindow(group, SW_HIDE) };
-    }
+    // The group is there for screen readers only.
+    let group = with_widget(|w| w.group()).unwrap();
+    // SAFETY: valid window of this thread.
+    unsafe { ShowWindow(group, SW_HIDE) };
     assert!(picture == picture_of(widget));
     let folder = crate::infrastructure::win32::system::system_folder().unwrap();
     let files = [

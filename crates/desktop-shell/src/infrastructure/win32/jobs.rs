@@ -21,6 +21,8 @@ use crate::domain::shortcut::{ShortcutHealth, ShortcutTarget};
 pub(super) enum Done {
     /// Dropped items were looked at.
     Looked(Vec<DroppedItem>),
+    /// The user chose files for shortcuts, and they were looked at.
+    Picked(Result<Vec<DroppedItem>, OpenFailure>),
     /// Targets were checked.
     Checked(Vec<(ShortcutId, ShortcutHealth)>),
     /// A shortcut was opened, or not.
@@ -87,6 +89,17 @@ impl Jobs {
     pub(super) fn look_at(&self, items: Vec<RawItem>) {
         // Without a thread nothing is added; dropping again tries again.
         self.start(move || Done::Looked(link_reader::look_at(items, opener::pictures_of)));
+    }
+
+    /// Lets the user choose files for shortcuts and looks at them like dropped ones.
+    pub(super) fn pick_shortcuts(&self) {
+        let failed = Done::Picked(Err(OpenFailure::Other));
+        self.start_or(failed, || {
+            Done::Picked(opener::pick_shortcuts().map(|paths| {
+                let items = paths.into_iter().map(RawItem::Path).collect();
+                link_reader::look_at(items, opener::pictures_of)
+            }))
+        });
     }
 
     /// Checks whether targets exist.
@@ -271,6 +284,10 @@ mod tests {
             done,
             Some(Done::MacrosExported(Err(OpenFailure::Other)))
         ));
+        jobs.pick_shortcuts();
+        rings.recv_timeout(Duration::from_secs(20)).unwrap();
+        let done = jobs.next();
+        assert!(matches!(done, Some(Done::Picked(Err(OpenFailure::Other)))));
         jobs.pick_macro_file();
         rings.recv_timeout(Duration::from_secs(20)).unwrap();
         let done = jobs.next();

@@ -40,6 +40,7 @@ mod quiet_crash;
 mod settings_layout;
 mod settings_window;
 mod sheet_window;
+mod site_mark;
 mod startup;
 mod surface;
 mod system;
@@ -57,6 +58,7 @@ mod widget_keys;
 mod widget_month;
 mod widget_page;
 mod widget_place;
+mod widget_stopwatch;
 mod widget_timer;
 mod widget_window;
 

@@ -42,7 +42,7 @@ pub(super) struct Colors {
     pub(super) line: COLORREF,
     /// Edge that only decorates.
     pub(super) soft: COLORREF,
-    /// Ground of values side by side.
+    /// Background of a button on a card under the mouse, and of the bar of a countdown.
     pub(super) track: COLORREF,
     /// Whether surfaces have shadows; without them they have edges.
     pub(super) shadows: bool,

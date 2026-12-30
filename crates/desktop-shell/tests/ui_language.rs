@@ -272,7 +272,7 @@ fn moi_o_trong_cua_so_cai_dat_dung_duoc_bang_ban_phim_trong_ca_hai_ngon_ngu() {
 
 #[test]
 fn lop_ve_giao_dien_khong_chua_chuoi_nao_viet_cung() {
-    const ALLOWED: [&str; 61] = [
+    const ALLOWED: [&str; 66] = [
         // Window classes, messages and the lock.
         "BUTTON",
         "COMBOBOX",
@@ -297,6 +297,11 @@ fn lop_ve_giao_dien_khong_chua_chuoi_nao_viet_cung() {
         "Segoe MDL2 Assets",
         // Drag and drop, icons, file types, threads, the helper process.
         "UniformResourceLocatorW",
+        "text/x-moz-url",
+        "+",
+        "--pick-shortcuts",
+        "*.lnk;*.exe;*.url",
+        "*.*",
         "shell32.dll",
         "exe",
         "{}\\\\",
@@ -344,7 +349,7 @@ fn lop_ve_giao_dien_khong_chua_chuoi_nao_viet_cung() {
         "system",
         "",
     ];
-    const SOURCES: [(&str, &str); 42] = [
+    const SOURCES: [(&str, &str); 43] = [
         (
             "message",
             include_str!("../src/infrastructure/win32/message.rs"),
@@ -485,6 +490,10 @@ fn lop_ve_giao_dien_khong_chua_chuoi_nao_viet_cung() {
         (
             "layered",
             include_str!("../src/infrastructure/win32/layered.rs"),
+        ),
+        (
+            "site_mark",
+            include_str!("../src/infrastructure/win32/site_mark.rs"),
         ),
         (
             "item_menu",

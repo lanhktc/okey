@@ -226,6 +226,13 @@ fn the_countdown_as_windows_paints_it() {
     picture.keep("widget-11-hen-gio");
     let start = area_in(widget, item(widget, START));
     assert!(picture.share(start, colors.accent) > 50, "the thing to do");
+    // White on the white card: only an edge makes them blocks.
+    for preset in 0..3 {
+        let a = area_in(widget, item(widget, PRESET + preset));
+        let middle = (a.top + a.bottom) / 2;
+        assert_eq!(picture.at(a.left + 2, middle), colors.soft, "{preset}");
+        assert_eq!(picture.at(a.right - 3, middle), colors.soft, "{preset}");
+    }
     set_text(item(widget, BOX), "0");
     pump();
     picture_of(widget).keep("widget-12-hen-gio-sai");

@@ -25,7 +25,7 @@ pub enum Question {
     ReplaceMacro,
     /// Delete a macro.
     DeleteMacro,
-    /// Leave while a countdown runs.
+    /// Leave while a countdown or the stopwatch runs.
     LeaveTimer,
 }
 
@@ -52,6 +52,9 @@ pub enum Effect {
     CheckShortcuts(Vec<(ShortcutId, ShortcutTarget)>),
     /// Open a shortcut the user asked for, then call [`super::ShellApp::shortcut_opened`].
     OpenShortcut(OpenRequest),
+    /// Let the user choose shortcuts on this computer, look at them as at dropped items, then
+    /// call [`super::ShellApp::shortcuts_picked`].
+    PickShortcuts,
     /// Open [`crate::application::launching::home_page`] in the browser, then call
     /// [`super::ShellApp::home_page_opened`].
     OpenHomePage,
@@ -112,6 +115,7 @@ impl fmt::Debug for Effect {
             Self::RaiseWidget => "RaiseWidget",
             Self::CheckShortcuts(_) => "CheckShortcuts",
             Self::OpenShortcut(_) => "OpenShortcut",
+            Self::PickShortcuts => "PickShortcuts",
             Self::OpenHomePage => "OpenHomePage",
             Self::OpenTextTools => "OpenTextTools",
             Self::RaiseConsent(_) => "RaiseConsent",

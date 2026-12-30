@@ -432,7 +432,7 @@ impl Problem {
 }
 
 /// "Thứ Ba, 29/12/2026 · 21/11 năm Bính Ngọ".
-pub(crate) fn both_dates(day: SolarDate, lunar: LunarDate, language: UiLanguage) -> String {
+fn both_dates(day: SolarDate, lunar: LunarDate, language: UiLanguage) -> String {
     let (solar, date) = (long_date(day, language), lunar_day(lunar, language));
     let year = lunar.year_name();
     match language {
@@ -452,7 +452,7 @@ fn lunar_month(month: u8, is_leap: bool, language: UiLanguage) -> String {
 }
 
 /// "Tháng 11 âm lịch có 30 ngày".
-pub(crate) fn month_length(date: LunarDate, language: UiLanguage) -> String {
+fn month_length(date: LunarDate, language: UiLanguage) -> String {
     let name = lunar_month(date.month, date.is_leap, language);
     let days = days_in_month(date.year, date.month, date.is_leap).unwrap_or_default();
     match language {

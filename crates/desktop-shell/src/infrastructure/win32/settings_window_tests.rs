@@ -13,7 +13,7 @@ use crate::application::text::{TextKey, text};
 use crate::domain::language::UiLanguage;
 use crate::domain::settings::{SettingChange, UserSettings};
 use crate::infrastructure::win32::test_picture::{
-    area_in, picture_of, use_current_controls, while_shown,
+    are_blocks, area_in, is_hand_on, picture_of, use_current_controls, while_shown,
 };
 use crate::infrastructure::win32::theme::GROUNDS;
 
@@ -149,6 +149,8 @@ fn the_open_page_and_the_values_in_effect_stand_out() {
                 let share = picture.share(area_in(window.window, value), accent);
                 assert_eq!(share > 40, value == control.stop());
             }
+            let values: Vec<_> = control.values().collect();
+            assert!(are_blocks(window.window, &picture, &values));
         }
     }
 }
@@ -174,6 +176,28 @@ fn screen_readers_find_the_name_of_a_choice_around_its_values() {
             names,
             expected.map(|key| text(key, language).replace('&', ""))
         );
+    }
+}
+
+#[test]
+fn the_mouse_becomes_a_hand_on_everything_to_press() {
+    for page in 0..Page::ALL.len() {
+        let window = SettingsWindow::open(full_view(page, UiLanguage::Vietnamese)).unwrap();
+        let hand = |control| is_hand_on(window.window, control);
+        assert!(hand(window.close) && hand(window.pages));
+        assert!(!hand(window.version) && !hand(window.window));
+        let shown = window.shown.as_ref().unwrap();
+        for (control, field) in window.fields.iter().zip(&shown.fields) {
+            let is_button = match &field.control {
+                Control::Check { .. } | Control::Button { .. } => true,
+                Control::Choice { .. } => field.shows_all_options(),
+                _ => false,
+            };
+            for value in control.values() {
+                let expected = is_button && is_enabled(value);
+                assert_eq!(hand(value), expected, "{:?}", field.id);
+            }
+        }
     }
 }
 

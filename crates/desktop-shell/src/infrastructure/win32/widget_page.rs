@@ -1,13 +1,13 @@
 //! A page in the widget, in the place of the typing options and the shortcuts: what every
 //! page has. The controls exist only while the page is open; a page decides nothing itself.
 
-use windows_sys::Win32::Foundation::HWND;
+use windows_sys::Win32::Foundation::{HWND, POINT};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetFocus, SetFocus};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     BS_PUSHBUTTON, DestroyWindow, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetWindowPos, WS_TABSTOP,
 };
 
-use super::controls::{Area, class_name, create, is_enabled, place, set_text, text_of};
+use super::controls::{Area, create, is_enabled, place, set_text, text_of};
 use super::group_box::{create_group, name_group};
 use super::theme::{ButtonLook, Look, TextLook, Theme, icon};
 use super::widget_dates::DatePanel;
@@ -24,6 +24,8 @@ pub(super) const ID_TODAY: usize = 27;
 // Styles of STATIC: `&` is shown as it is; one line in the middle.
 pub(super) const SS_NOPREFIX: u32 = 0x0080;
 pub(super) const SS_MIDDLE: u32 = 0x0200;
+/// Painted by OKey.
+pub(super) const SS_OWNERDRAW: u32 = 0x000D;
 
 // Lengths at 96 DPI.
 pub(super) const PAD: i32 = 12;
@@ -147,12 +149,12 @@ impl PageFrame {
         let mut right = area.x + area.width - s(PAD);
         for (button, look) in buttons.iter().rev() {
             let width = theme.width(&text_of(*button), *look);
-            theme.place_button(*button, part(right - width, width), *look);
+            theme.place_button(*button, part(right - width, width));
             right -= width + s(GAP);
         }
         let width = theme.width(&text_of(self.back), BACK);
         let left = area.x + s(PAD - 4);
-        theme.place_button(self.back, part(left, width), BACK);
+        theme.place_button(self.back, part(left, width));
         let left = left + width + s(GAP);
         place(self.title, part(left, (right - left).max(0)));
         area.y + s(PAD + LINE)
@@ -160,11 +162,6 @@ impl PageFrame {
 
     pub(super) fn has(&self, control: HWND) -> bool {
         self.controls.contains(&control)
-    }
-
-    /// Whether `control` is a button of this page.
-    pub(super) fn has_button(&self, control: HWND) -> bool {
-        self.controls.contains(&control) && class_name(control).eq_ignore_ascii_case("button")
     }
 
     /// Something from another window comes over the widget, or leaves it.
@@ -287,7 +284,7 @@ impl Panel {
         self.frame().apply_font(theme);
         match self {
             Self::Dates(page) => page.apply_font(theme),
-            Self::Month(page) => page.apply_font(theme),
+            Self::Month(_) => {}
             Self::Timer(_) => {}
         }
     }
@@ -317,11 +314,20 @@ impl Panel {
         }
     }
 
-    /// What a key means before the controls see it.
-    pub(super) fn key(&self, key: u16) -> Option<WidgetInput> {
+    /// What a key means before the controls see it; `repeated`: it is being held down.
+    pub(super) fn key(&self, key: u16, repeated: bool) -> Option<WidgetInput> {
         match self {
-            Self::Dates(_) | Self::Timer(_) => None,
+            Self::Dates(_) => None,
             Self::Month(page) => page.key(key),
+            Self::Timer(page) => page.key(key, repeated),
+        }
+    }
+
+    /// What pressing the mouse at `point` of `control` means before the control sees it.
+    pub(super) fn press(&self, control: HWND, point: POINT, theme: &Theme) -> Option<WidgetInput> {
+        match self {
+            Self::Dates(_) | Self::Month(_) => None,
+            Self::Timer(page) => page.press(control, point, theme),
         }
     }
 

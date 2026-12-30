@@ -12,13 +12,14 @@ use windows_sys::Win32::Graphics::Gdi::{
 use windows_sys::Win32::UI::Controls::{
     EM_SETSEL, HIMAGELIST, ICC_LISTVIEW_CLASSES, ILC_COLOR32, ILC_MASK, ILD_TRANSPARENT,
     INITCOMMONCONTROLSEX, ImageList_Create, ImageList_Destroy, ImageList_Draw,
-    ImageList_ReplaceIcon, InitCommonControlsEx, LVIF_IMAGE, LVIF_STATE, LVIF_TEXT, LVIR_ICON,
-    LVIS_CUT, LVIS_FOCUSED, LVIS_SELECTED, LVITEMW, LVM_DELETEALLITEMS, LVM_EDITLABELW,
-    LVM_ENSUREVISIBLE, LVM_GETEDITCONTROL, LVM_GETITEMPOSITION, LVM_GETITEMRECT,
-    LVM_GETITEMSPACING, LVM_GETNEXTITEM, LVM_GETORIGIN, LVM_INSERTITEMW, LVM_SCROLL,
-    LVM_SETBKCOLOR, LVM_SETEXTENDEDLISTVIEWSTYLE, LVM_SETIMAGELIST, LVM_SETITEMPOSITION32,
-    LVM_SETITEMW, LVM_SETTEXTBKCOLOR, LVNI_FOCUSED, LVNI_SELECTED, LVS_AUTOARRANGE, LVS_EDITLABELS,
-    LVS_EX_DOUBLEBUFFER, LVS_ICON, LVS_SHOWSELALWAYS, LVS_SINGLESEL, LVSIL_NORMAL, SetWindowTheme,
+    ImageList_ReplaceIcon, InitCommonControlsEx, LVHITTESTINFO, LVHT_ONITEMICON, LVHT_ONITEMLABEL,
+    LVIF_IMAGE, LVIF_STATE, LVIF_TEXT, LVIR_ICON, LVIS_CUT, LVIS_FOCUSED, LVIS_SELECTED, LVITEMW,
+    LVM_DELETEALLITEMS, LVM_EDITLABELW, LVM_ENSUREVISIBLE, LVM_GETEDITCONTROL, LVM_GETITEMPOSITION,
+    LVM_GETITEMRECT, LVM_GETITEMSPACING, LVM_GETNEXTITEM, LVM_GETORIGIN, LVM_HITTEST,
+    LVM_INSERTITEMW, LVM_SCROLL, LVM_SETBKCOLOR, LVM_SETEXTENDEDLISTVIEWSTYLE, LVM_SETIMAGELIST,
+    LVM_SETITEMPOSITION32, LVM_SETITEMW, LVM_SETTEXTBKCOLOR, LVNI_FOCUSED, LVNI_SELECTED,
+    LVS_AUTOARRANGE, LVS_EDITLABELS, LVS_EX_DOUBLEBUFFER, LVS_ICON, LVS_SHOWSELALWAYS,
+    LVS_SINGLESEL, LVSIL_NORMAL, SetWindowTheme,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     DestroyIcon, GWL_STYLE, GetClientRect, GetWindowLongPtrW, HICON, IDI_APPLICATION, LoadIconW,
@@ -28,10 +29,11 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 use super::controls::{Area, create, send, set_text};
 use super::grid_drag::{Places, next_place};
 use super::layered::drawn_pixels;
+use super::site_mark::icon_of;
 use super::{system, wide};
 use crate::application::widget::ShortcutView;
 use crate::domain::launcher::ShortcutId;
-use crate::domain::shortcut::{ShortcutHealth, TargetKind};
+use crate::domain::shortcut::{ShortcutHealth, SiteMark, TargetKind};
 
 /// Pictures loaded between two looks at the message queue.
 const ICONS_PER_TURN: usize = 6;
@@ -48,6 +50,7 @@ pub(super) struct Grid {
     shown: Vec<ShortcutView>,
     image_of: HashMap<ShortcutId, i32>,
     general: HashMap<TargetKind, i32>,
+    marks: HashMap<SiteMark, i32>,
     waiting: Vec<ShortcutId>,
     /// The shortcut under the mouse while it is being moved.
     hidden: Option<ShortcutId>,
@@ -112,6 +115,7 @@ impl Grid {
             shown: Vec::new(),
             image_of: HashMap::new(),
             general: HashMap::new(),
+            marks: HashMap::new(),
             waiting: Vec::new(),
             hidden: None,
         }
@@ -221,7 +225,9 @@ impl Grid {
                 .filter(|i| system::is_at_hand(i.file()))
                 .and_then(|i| extract(i.file(), i.index(), self.side))
                 .map(|icon| self.add(icon));
-            let image = own.unwrap_or_else(|| self.general_image(s.kind));
+            let image = own
+                .or_else(|| self.mark_image(s.mark?))
+                .unwrap_or_else(|| self.general_image(s.kind));
             self.image_of.insert(id, image);
             self.put(LVM_SETITEMW, index, &s);
         }
@@ -236,6 +242,18 @@ impl Grid {
             DestroyIcon(icon);
             image
         }
+    }
+
+    /// The picture of a web shortcut: one for all pages of a site.
+    fn mark_image(&mut self, mark: SiteMark) -> Option<i32> {
+        if let Some(image) = self.marks.get(&mark) {
+            return Some(*image);
+        }
+        let icon = icon_of(mark, self.side)?;
+        // SAFETY: valid icon that lives until the end of the call; the list copies it.
+        let image = unsafe { ImageList_ReplaceIcon(self.images, -1, icon.handle()) };
+        self.marks.insert(mark, image);
+        Some(image)
     }
 
     /// The picture for shortcuts without their own, from the files of Windows.
@@ -325,9 +343,21 @@ impl Grid {
         items.collect()
     }
 
-    /// The first free place, in coordinates of the grid.
-    pub(super) fn next_place(&self) -> Option<Area> {
-        next_place(self.client(), &self.all_bounds(), self.spacing())
+    /// The first free place, in coordinates of the grid; `size`: see [`next_place`].
+    pub(super) fn next_place(&self, size: (i32, i32)) -> Option<Area> {
+        next_place(self.client(), &self.all_bounds(), self.spacing(), size)
+    }
+
+    /// Whether there is a shortcut at a point of the screen.
+    pub(super) fn is_shortcut_at(&self, point: POINT) -> bool {
+        let mut hit = LVHITTESTINFO {
+            pt: point,
+            ..LVHITTESTINFO::default()
+        };
+        // SAFETY: `pt` is valid for reads and writes.
+        unsafe { ScreenToClient(self.window, &mut hit.pt) };
+        send(self.window, LVM_HITTEST, 0, (&raw mut hit) as LPARAM) >= 0
+            && hit.flags & (LVHT_ONITEMICON | LVHT_ONITEMLABEL) != 0
     }
 
     /// Position of a shortcut.

@@ -12,9 +12,9 @@ impl WidgetWindow {
         self.board.grid.center_of(index)
     }
 
-    /// The groups for screen readers.
-    pub(in super::super) fn groups(&self) -> [HWND; 2] {
-        self.names
+    /// The group for screen readers.
+    pub(in super::super) fn group(&self) -> HWND {
+        self.ways
     }
 
     /// As if the user had picked up the shortcut in its middle.
@@ -46,6 +46,7 @@ impl WidgetWindow {
     pub(in super::super) fn texts_fit(&self) -> bool {
         match &self.panel {
             Some(Panel::Timer(page)) => page.texts_fit(&self.theme),
+            Some(Panel::Month(page)) => page.texts_fit(&self.theme),
             _ => true,
         }
     }
@@ -63,6 +64,11 @@ impl WidgetWindow {
     /// The open page.
     pub(in super::super) fn page(&self) -> Option<&Panel> {
         self.panel.as_ref()
+    }
+
+    /// What the open page shows.
+    pub(in super::super) fn page_shown(&self) -> Option<PageView> {
+        self.shown.as_ref()?.page.clone()
     }
 
     /// What the first line says.

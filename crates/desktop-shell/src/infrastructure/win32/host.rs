@@ -53,6 +53,7 @@ use super::sheet_window::SheetWindow;
 use super::tray::{NotifyIcon, Tray, choose_from_menu, notification_area};
 use super::widget_window::{WidgetWindow, next_input};
 use super::{system, wide};
+use crate::application::launching::OpenFailure;
 use crate::application::shell::{Effect, Question, SAVE_DELAY_MS, ShellApp};
 use crate::application::text::{TextKey, text};
 use crate::application::widget::WidgetInput;
@@ -373,6 +374,13 @@ fn perform(effect: Effect, window: HWND, options: HostOptions) {
                 update(|app| app.home_page_opened(Ok(())));
             }
         }
+        Effect::PickShortcuts => {
+            if options.interactive {
+                with_host(|h| h.jobs.pick_shortcuts());
+            } else {
+                update(|app| app.shortcuts_picked(Err(OpenFailure::Other)));
+            }
+        }
         Effect::OpenTextTools => {
             if options.interactive {
                 with_host(|h| h.jobs.open_text_tools());
@@ -528,6 +536,7 @@ fn jobs_done() -> bool {
         };
         update(|app| match done {
             Done::Looked(items) => app.items_dropped(items),
+            Done::Picked(result) => app.shortcuts_picked(result),
             Done::Checked(results) => app.shortcuts_checked(results),
             Done::Opened(id, result) => app.shortcut_opened(id, result),
             Done::HomePage(result) => app.home_page_opened(result),
@@ -568,7 +577,7 @@ fn is_new_key_select() -> bool {
     clippy::cast_possible_wrap,
     reason = "two signed 16-bit coordinates, as documented"
 )]
-fn point(packed: usize) -> (i32, i32) {
+pub(super) fn point(packed: usize) -> (i32, i32) {
     (
         i32::from(packed as u16 as i16),
         i32::from((packed >> 16) as u16 as i16),

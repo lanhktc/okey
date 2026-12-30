@@ -12,7 +12,7 @@ use crate::application::launch::InstanceGate;
 use crate::infrastructure::win32::controls::{is_enabled, text_of};
 use crate::infrastructure::win32::paint::{Colors, is_high_contrast};
 use crate::infrastructure::win32::test_picture::{
-    Picture, area_in, picture_of, use_current_controls,
+    Picture, are_blocks, area_in, is_hand_on, picture_of, use_current_controls,
 };
 
 const TCVN3: &str = "Céng hßa x· héi chñ nghÜa ViÖt Nam\r\n§éc lËp - Tù do - H¹nh phóc";
@@ -159,18 +159,14 @@ fn nothing_overlaps_or_leaves_the_window_in_both_languages_and_at_every_scale() 
                 .controls()
                 .map(|w| (text_of(w), area_in(window.window, w)))
                 .collect();
-            // Nobody draws what a group covers beyond its name and its values.
+            // Screen readers look for the name of a value around it.
             for charsets in [&window.from, &window.to] {
                 let group = area_in(window.window, charsets.group);
-                let others = std::iter::once(charsets.name).chain(charsets.values);
-                let others: Vec<_> = others.map(|w| area_in(window.window, w)).collect();
-                for y in group.top..group.bottom {
-                    for x in group.left..group.right {
-                        let is_in = |r: &RECT| {
-                            (r.left..r.right).contains(&x) && (r.top..r.bottom).contains(&y)
-                        };
-                        assert!(others.iter().any(is_in), "{x}, {y} at {dpi} dpi");
-                    }
+                for value in charsets.values {
+                    let value = area_in(window.window, value);
+                    let middle = (value.top + value.bottom) / 2;
+                    assert!((group.top..group.bottom).contains(&middle), "{dpi} dpi");
+                    assert!(group.left <= value.left && value.right <= group.right);
                 }
             }
             for (i, (name, a)) in parts.iter().enumerate() {
@@ -513,7 +509,14 @@ fn settled(w: &Open) -> Picture {
 fn how_the_window_looks() {
     use_current_controls();
     let w = Open::new(UiLanguage::Vietnamese);
-    settled(&w).keep("chuyen-ma-trong");
+    let picture = settled(&w);
+    picture.keep("chuyen-ma-trong");
+    if !is_high_contrast() {
+        let window = w.get(|w| w.window);
+        for values in w.get(|w| [w.from.values, w.to.values]) {
+            assert!(are_blocks(window, &picture, &values));
+        }
+    }
     w.source_is(TCVN3, true);
     let chosen = w.get(|w| area_in(w.window, w.from.values[1]));
     let picture = settled(&w);
@@ -536,6 +539,21 @@ fn how_the_window_looks() {
             "no longer chosen"
         );
     }
+}
+
+#[test]
+fn the_mouse_becomes_a_hand_on_everything_to_press() {
+    let w = Open::new(UiLanguage::Vietnamese);
+    w.source_is("còn đây", false);
+    let window = w.get(|w| w.window);
+    let (from, to) = w.get(|w| (w.from.values, w.to.values));
+    let others = w.get(|w| [w.paste, w.remove_marks, w.upper, w.lower, w.copy]);
+    for button in from.into_iter().chain(to).chain(others) {
+        assert!(is_hand_on(window, button), "{}", text_of(button));
+    }
+    let rest = w.get(|w| [w.source, w.result, w.message, w.from.name]);
+    assert!(rest.iter().all(|c| !is_hand_on(window, *c)));
+    assert!(!is_hand_on(window, window));
 }
 
 #[test]

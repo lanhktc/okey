@@ -3,7 +3,7 @@
 
 use std::fmt;
 
-use typing_engine::{InputMethod, InputMode};
+use typing_engine::InputMethod;
 
 use super::countdown::{TimerBadge, TimerInput, TimerView};
 use super::date_form::{DateInput, DateView};
@@ -11,7 +11,7 @@ use super::month_page::{MonthInput, MonthView};
 use super::text::{TextKey, text};
 use crate::domain::language::UiLanguage;
 use crate::domain::launcher::ShortcutId;
-use crate::domain::shortcut::{IconSource, ShortcutHealth, TargetKind};
+use crate::domain::shortcut::{IconSource, ShortcutHealth, SiteMark, TargetKind};
 
 /// An item dropped on the widget, after the Windows layer looked at it.
 #[derive(Clone, PartialEq, Eq)]
@@ -53,10 +53,10 @@ impl fmt::Debug for DroppedItem {
 /// What the user did in the widget.
 #[derive(Clone, PartialEq, Eq)]
 pub enum WidgetInput {
-    /// Chose a mode.
-    SetMode(InputMode),
-    /// Chose a typing method.
-    SetMethod(InputMethod),
+    /// Chose to type Vietnamese with a typing method.
+    TypeVietnamese(InputMethod),
+    /// Chose English mode.
+    TypeEnglish,
     /// Opened the settings.
     OpenSettings,
     /// Opened the window that converts text.
@@ -73,11 +73,13 @@ pub enum WidgetInput {
     Move(ShortcutId, usize),
     /// Asked to delete a shortcut.
     Delete(ShortcutId),
+    /// Asked to choose shortcuts on this computer.
+    AddShortcut,
     /// Something about converting dates.
     Dates(DateInput),
     /// Something in the calendar.
     Month(MonthInput),
-    /// Something about the countdown.
+    /// Something about the countdown or the stopwatch.
     Timer(TimerInput),
 }
 
@@ -85,8 +87,8 @@ impl fmt::Debug for WidgetInput {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         // Without the typed name.
         f.write_str(match self {
-            Self::SetMode(_) => "SetMode",
-            Self::SetMethod(_) => "SetMethod",
+            Self::TypeVietnamese(_) => "TypeVietnamese",
+            Self::TypeEnglish => "TypeEnglish",
             Self::OpenSettings => "OpenSettings",
             Self::OpenTextTools => "OpenTextTools",
             Self::OpenHomePage => "OpenHomePage",
@@ -95,6 +97,7 @@ impl fmt::Debug for WidgetInput {
             Self::Rename(..) => "Rename",
             Self::Move(..) => "Move",
             Self::Delete(_) => "Delete",
+            Self::AddShortcut => "AddShortcut",
             Self::Dates(_) => "Dates",
             Self::Month(_) => "Month",
             Self::Timer(_) => "Timer",
@@ -128,20 +131,18 @@ pub enum ItemAction {
 pub struct WidgetLabels {
     /// Window title.
     pub title: &'static str,
-    /// Name of the choice of a mode.
-    pub mode_group: &'static str,
-    /// Name of the choice of a typing method.
-    pub method_group: &'static str,
-    /// Vietnamese mode.
-    pub vietnamese: &'static str,
+    /// Name of the choice of how to type.
+    pub ways: &'static str,
+    /// Vietnamese with Telex.
+    pub telex: &'static str,
+    /// Vietnamese with VNI.
+    pub vni: &'static str,
     /// English mode.
     pub english: &'static str,
-    /// Telex.
-    pub telex: &'static str,
-    /// VNI.
-    pub vni: &'static str,
     /// Name of the grid.
     pub shortcuts: &'static str,
+    /// Choosing shortcuts on this computer.
+    pub add: &'static str,
     /// Settings.
     pub settings: &'static str,
     /// The window that converts text.
@@ -169,13 +170,12 @@ impl WidgetLabels {
         let t = |key| text(key, language);
         Self {
             title: t(TextKey::WidgetTitle),
-            mode_group: t(TextKey::WidgetMode),
-            method_group: t(TextKey::WidgetMethod),
-            vietnamese: t(TextKey::MenuVietnamese),
-            english: t(TextKey::MenuEnglish),
-            telex: t(TextKey::MethodTelex),
+            ways: t(TextKey::WidgetMode),
+            telex: t(TextKey::WidgetTelex),
             vni: t(TextKey::WidgetVni),
+            english: t(TextKey::MenuEnglish),
             shortcuts: t(TextKey::WidgetShortcuts),
+            add: t(TextKey::WidgetAdd),
             settings: t(TextKey::WidgetSettings),
             text_tools: t(TextKey::WidgetTextTools),
             home_page: t(TextKey::WidgetHomePage),
@@ -209,6 +209,8 @@ pub struct ShortcutView {
     pub kind: TargetKind,
     /// Its own picture.
     pub icon: Option<IconSource>,
+    /// The picture of a web shortcut.
+    pub mark: Option<SiteMark>,
     /// State; `None` while it is being looked at.
     pub health: Option<ShortcutHealth>,
 }
@@ -220,7 +222,7 @@ pub enum PageView {
     Dates(DateView),
     /// The calendar of a month.
     Month(MonthView),
-    /// The countdown.
+    /// The countdown and the stopwatch.
     Timer(TimerView),
 }
 
@@ -234,16 +236,16 @@ pub struct WidgetView {
     /// Language of the line with the time and the dates; `None`: switched off. The window
     /// fills it in: the state does not change every minute.
     pub clock: Option<UiLanguage>,
-    /// The countdown, below the time; `None`: switched off.
+    /// The countdown or the stopwatch, beside the time; `None`: switched off.
     pub timer: Option<TimerBadge>,
     /// What is in the place of the typing options and the shortcuts; `None`: nothing.
     pub page: Option<PageView>,
-    /// Mode in effect.
-    pub mode: InputMode,
-    /// Typing method.
-    pub method: InputMethod,
+    /// Typing method in effect; `None`: English mode.
+    pub method: Option<InputMethod>,
     /// Shortcuts in order.
     pub shortcuts: Vec<ShortcutView>,
+    /// Whether there is room for another shortcut.
+    pub can_add: bool,
     /// How to fill an empty board.
     pub hint: Option<&'static str>,
     /// Result of the last action, when there is something to say.
@@ -263,7 +265,7 @@ impl fmt::Debug for ShortcutView {
 impl fmt::Debug for WidgetView {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("WidgetView")
-            .field("mode", &self.mode)
+            .field("method", &self.method)
             .field("shortcuts", &self.shortcuts)
             .finish_non_exhaustive()
     }

@@ -7,11 +7,11 @@
 Bộ gõ tiếng Việt cho Windows 10/11 (64-bit), viết bằng Rust: gõ Telex và VNI, nhẹ, mã nguồn mở, và
 chỉ làm những gì bạn cho phép.
 
-> **Phiên bản v0.1.0, đang phát triển.** Trước bản 1.0 chưa có file tải sẵn; bạn dùng thử bằng cách
-> [tự dựng từ mã nguồn](#dựng-và-chạy).
+> OKey đang trước bản 1.0. Bạn [tải file ZIP để dùng thử](#tải-và-dùng) hoặc
+> [tự dựng từ mã nguồn](#dựng-từ-mã-nguồn).
 
 <p align="center">
-  <img src="docs/images/widget.png" width="420" alt="Widget của OKey: hàng trên cùng chọn Tiếng Việt hoặc Tiếng Anh, Telex hoặc VNI; bên dưới là một dòng ngày dương, ngày âm, giờ và nút Đổi ngày, rồi lưới sáu lối tắt ứng dụng">
+  <img src="docs/images/widget.png" width="420" alt="Widget của OKey: hàng trên cùng có ba nút Việt · Telex, Việt · VNI và Tiếng Anh; bên dưới là một dòng ngày dương, ngày âm, giờ và nút Đổi ngày, rồi lưới lối tắt ứng dụng, thư mục, trang web và ô dấu cộng để thêm">
 </p>
 
 ## Tính năng
@@ -23,15 +23,18 @@ chỉ làm những gì bạn cho phép.
 - **Chuyển mã văn bản:** dán đoạn chữ cũ vào, OKey đoán bảng mã rồi đổi giữa Unicode, TCVN3 và VNI
   Windows; bỏ dấu, đổi CHỮ HOA và chữ thường. Đọc được cả Unicode tổ hợp. Mở từ menu ở khay hoặc widget.
 - **Gõ tắt:** thêm, tìm, sửa, nhập từ file và xuất ra file.
-- **Chuyển Việt/Anh:** bằng phím tắt hoặc biểu tượng ở khay; có thể nhớ riêng cho từng ứng dụng và tự
-  chuyển sang tiếng Anh khi chơi game toàn màn hình.
-- **Nút nổi và widget:** bình thường chỉ là một nút tròn nhỏ. Bấm vào thì mở thành widget, nơi bạn kéo
-  thả lối tắt ứng dụng, thư mục, tài liệu hay địa chỉ web. Kéo cả hai tới đâu trên màn hình cũng được.
+- **Chuyển Việt/Anh:** bằng phím tắt, biểu tượng ở khay hoặc một lần bấm trên widget; có thể nhớ riêng cho
+  từng ứng dụng và tự chuyển sang tiếng Anh khi chơi game toàn màn hình.
+- **Nút nổi và widget:** bình thường chỉ là một nút tròn nhỏ. Bấm vào thì mở thành widget, nơi bạn để
+  lối tắt ứng dụng, thư mục, tài liệu và trang web: kéo thả vào, hoặc bấm ô **+** để chọn trên máy. Kéo
+  cả hai tới đâu trên màn hình cũng được.
 - **Lịch âm dương:** widget có giờ, ngày dương và ngày âm. Bấm vào ngày để xem lịch cả tháng; bấm
   **Đổi ngày** để tìm ngày âm của một ngày dương hoặc ngược lại, kể cả tháng nhuận. Đây là lịch Việt
   Nam, có những ngày khác lịch Trung Quốc; tra được từ 1968 tới 2100, ngay trên máy.
 - **Hẹn giờ:** bấm vào giờ rồi chọn 5, 15, 25 phút hoặc tự nhập tới 600 phút. Hết giờ thì có thông
   báo, tiếng và thẻ "Hết giờ" ở nút nổi, kể cả khi widget đang thu gọn.
+- **Bấm giờ:** ở trang Hẹn giờ, chọn **Bấm giờ** để đếm xuôi; tạm dừng, tiếp tục và đặt lại được. Bấm
+  **Thêm** để đo tới 5 việc cùng lúc. Vẫn tính khi widget thu gọn.
 - **Hai ngôn ngữ giao diện:** tiếng Việt và tiếng Anh.
 
 | Đang gõ tiếng Việt | Đang gõ tiếng Anh |
@@ -40,9 +43,13 @@ chỉ làm những gì bạn cho phép.
 
 ## Ảnh giao diện
 
-| Lịch tháng | Đổi ngày | Hẹn giờ |
-|:---:|:---:|:---:|
-| <img src="docs/images/lich-thang.png" width="280" alt="Trang lịch tháng 12 năm 2026: mỗi ngày dương có ngày âm nhỏ bên cạnh, hôm nay được tô xanh, bên dưới ghi đủ ngày dương, ngày âm và năm can chi"> | <img src="docs/images/doi-ngay.png" width="280" alt="Trang Đổi ngày: hàng Dương lịch và hàng Âm lịch, gõ hàng nào thì hàng kia đổi theo, có ô tháng nhuận"> | <img src="docs/images/hen-gio.png" width="280" alt="Trang Hẹn giờ: ba nút 5, 15, 25 phút, một ô tự nhập số phút và nút Bắt đầu"> |
+| Lịch tháng | Đổi ngày |
+|:---:|:---:|
+| <img src="docs/images/lich-thang.png" width="400" alt="Trang lịch tháng 12 năm 2026: mỗi ngày dương có ngày âm nhỏ bên cạnh, hôm nay được tô xanh, bên dưới là hai ô ghi ngày dương và ngày âm đang chọn"> | <img src="docs/images/doi-ngay.png" width="400" alt="Trang Đổi ngày: hàng Dương lịch và hàng Âm lịch, gõ hàng nào thì hàng kia đổi theo, có ô tháng nhuận"> |
+
+| Hẹn giờ | Bấm giờ |
+|:---:|:---:|
+| <img src="docs/images/hen-gio.png" width="400" alt="Trang Hẹn giờ: hai nút chọn Đếm ngược và Bấm giờ, ba nút 5, 15, 25 phút, một ô tự nhập số phút và nút Bắt đầu"> | <img src="docs/images/bam-gio.png" width="400" alt="Bấm giờ với ba phiên trong danh sách, hai phiên đang chạy, một phiên tạm dừng; bên dưới có các nút Tạm dừng, Đặt lại, Thêm, Xoá"> |
 
 **Cài đặt gõ tiếng Việt**
 
@@ -56,7 +63,20 @@ chỉ làm những gì bạn cho phép.
 
 <img src="docs/images/cai-dat-go-tat.png" width="680" alt="Trang Gõ tắt: danh sách từ khoá và nội dung, các nút lưu, xoá, nhập từ file, xuất ra file">
 
-## Dựng và chạy
+## Tải và dùng
+
+1. Tải `OKey-<phiên bản>-x64.zip` ở trang [Releases](../../releases), rồi giải nén cả thư mục ra máy.
+2. Thoát bộ gõ tiếng Việt khác nếu đang chạy.
+3. Mở `okey.exe`. Biểu tượng OKey hiện ở khay hệ thống, cạnh đồng hồ.
+4. Bấm **Ctrl + Shift**, hoặc bấm biểu tượng, để chuyển Việt/Anh. Đổi phím này trong Cài đặt, trang
+   Chuyển chế độ.
+
+Chương trình chưa có chữ ký số nên lần đầu Windows có thể hiện "Windows protected your PC"; chỉ chạy tiếp
+khi file lấy từ trang trên. OKey không cần cài đặt hay quyền quản trị, và bản ZIP giữ dữ liệu trong thư mục
+`data` cạnh chương trình. Lên bản mới: thoát OKey, giải nén đè lên thư mục cũ rồi mở lại; cài đặt giữ nguyên.
+Muốn gỡ thì vào Cài đặt, trang Quyền & riêng tư, bấm nút gỡ OKey, rồi xoá thư mục.
+
+## Dựng từ mã nguồn
 
 Cần Windows 10 hoặc 11 (64-bit), [rustup](https://rustup.rs) và Visual Studio Build Tools (phần C++).
 Phiên bản Rust đã ghim trong [`rust-toolchain.toml`](rust-toolchain.toml), rustup tự tải đúng bản.
@@ -67,14 +87,8 @@ cd okey
 cargo build --release -p okey -p okey-net
 ```
 
-1. Thoát bộ gõ tiếng Việt khác nếu đang chạy.
-2. Mở `target\release\okey.exe`. Biểu tượng OKey hiện ở khay hệ thống, cạnh đồng hồ.
-3. Bấm **Ctrl + Shift**, hoặc bấm biểu tượng, để chuyển Việt/Anh. Đổi phím này trong Cài đặt, trang
-   Chuyển chế độ.
-
-OKey chạy không cần cài đặt hay quyền quản trị. Dữ liệu nằm trong `%LOCALAPPDATA%\OKey`; muốn lưu ngay
-cạnh chương trình, trong thư mục `data`, thì đặt một file trống tên `okey.portable` cạnh `okey.exe`.
-Muốn gỡ thì vào Cài đặt, trang Quyền & riêng tư, bấm nút gỡ OKey.
+Chương trình nằm ở `target\release\okey.exe`. Bản tự dựng để dữ liệu trong `%LOCALAPPDATA%\OKey`; muốn lưu
+ngay cạnh chương trình, trong thư mục `data`, thì đặt một file trống tên `okey.portable` cạnh `okey.exe`.
 
 Chạy test (cần [`cargo-nextest`](https://nexte.st)):
 
@@ -110,7 +124,7 @@ Bộ gõ nào cũng nhận được phím bạn gõ, nên OKey nói rõ mình l�
 
 | | |
 |---|---|
-| Dung lượng chương trình | 1,41 MB, thêm 0,22 MB của `okey-net.exe` |
+| Dung lượng chương trình | 1,44 MB, thêm 0,22 MB của `okey-net.exe` |
 | Thời gian khởi động (trung vị) | 24–36 ms |
 | Bộ nhớ riêng | 6–7 MB |
 | Gõ đúng trên thanh địa chỉ Chrome, Edge (có gợi ý) | 50/50 lần mỗi trình duyệt |
@@ -122,7 +136,7 @@ Bộ gõ nào cũng nhận được phím bạn gõ, nên OKey nói rõ mình l�
   Một số ô soạn thảo không hiện chữ "ư" của TCVN3, vì mã của nó trùng với dấu nối mềm; nội dung vẫn đúng.
 - Chuyển mã chỉ làm với chữ thuần, tối đa 1 triệu ký tự mỗi lần: không giữ phông, màu và định dạng, và
   không đổi được cả file Word hay Excel.
-- Hẹn giờ không được lưu: thoát OKey thì mất (OKey hỏi lại trước khi thoát).
+- Hẹn giờ và bấm giờ không được lưu: thoát OKey thì mất (đang chạy thì OKey hỏi lại trước khi thoát).
 - Không gõ được vào ứng dụng chạy quyền quản trị, trừ khi bạn tự chạy OKey bằng quyền quản trị.
 - OKey không nhận ra ô mật khẩu bên trong Remote Desktop và ở dấu nhắc của cửa sổ dòng lệnh. Hãy
   chuyển sang tiếng Anh trước khi gõ mật khẩu ở đó.
@@ -142,7 +156,7 @@ bấm và chữ hiện ra. Trang đó ai cũng đọc được, nên đừng đ�
 | `crates/text-tools` | Chuyển mã văn bản, bỏ dấu, đổi hoa thường; không đụng tới hệ điều hành |
 | `crates/lunar-calendar` | Ngày âm Việt Nam 1968–2100, tra từ bảng dựng sẵn; không đụng tới hệ điều hành |
 | `crates/windows-input-integration` | Nhận phím và đưa chữ vào ứng dụng trên Windows |
-| `crates/desktop-shell` | Khay hệ thống, nút nổi, widget (lịch, đổi ngày, hẹn giờ), cửa sổ cài đặt và Chuyển mã |
+| `crates/desktop-shell` | Khay hệ thống, nút nổi, widget (lịch, đổi ngày, hẹn giờ, bấm giờ), cửa sổ cài đặt và Chuyển mã |
 | `crates/privacy-permissions` | Quyền, nhật ký hoạt động, chính sách riêng tư |
 | `crates/software-update` | Kiểm chữ ký, đổi bản, quay về bản cũ |
 | `crates/okey-net` | Chương trình kết nối mạng, tách riêng |

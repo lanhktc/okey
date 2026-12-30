@@ -71,6 +71,22 @@ impl IDataObject_Impl for Source_Impl {
     }
 }
 
+fn page_format() -> u16 {
+    let name = wide("text/x-moz-url");
+    // SAFETY: NUL-terminated name.
+    unsafe { RegisterClipboardFormatW(name.as_ptr()) }
+        .try_into()
+        .unwrap()
+}
+
+/// An address with the name of its page.
+fn page(url: &str, title: Option<&str>) -> Vec<RawItem> {
+    vec![RawItem::Address {
+        url: url.to_owned(),
+        title: title.map(str::to_owned),
+    }]
+}
+
 fn read_from(formats: Vec<(u16, Vec<u16>)>) -> Vec<RawItem> {
     let data: IDataObject = Source(formats).into();
     read(&data)
@@ -107,7 +123,7 @@ fn files_win_over_the_address_and_the_text_that_come_along() {
 
 #[test]
 fn an_address_comes_from_the_browser_format_or_from_plain_text() {
-    let address = |url: &str| vec![RawItem::Address(url.to_owned())];
+    let address = |url: &str| page(url, None);
     let both = vec![
         (url_format(), wide("https://a.com/ă")),
         (CF_UNICODETEXT, wide("tên trang")),
@@ -115,6 +131,45 @@ fn an_address_comes_from_the_browser_format_or_from_plain_text() {
     assert!(read_from(both) == address("https://a.com/ă"));
     let text = vec![(CF_UNICODETEXT, wide("https://b.com"))];
     assert!(read_from(text) == address("https://b.com"));
+}
+
+#[test]
+fn the_name_of_the_page_comes_along_from_the_browser() {
+    let url = "https://a.com/ă";
+    // As Chromium sends it: the address alone, and both in another format.
+    let both = |more: &str| {
+        read_from(vec![
+            (url_format(), wide(url)),
+            (page_format(), wide(&format!("{url}{more}"))),
+            (CF_UNICODETEXT, wide(url)),
+        ])
+    };
+    assert!(both("\nTrang của tôi") == page(url, Some("Trang của tôi")));
+    assert!(both("\r\nTrang\r\nhai") == page(url, Some("Trang")));
+    assert!(both("\n") == page(url, None));
+    assert!(both("") == page(url, None));
+    // Only that format.
+    let alone = |text: &str| read_from(vec![(page_format(), wide(text))]);
+    assert!(alone("https://b.com\nB") == page("https://b.com", Some("B")));
+    assert!(alone("javascript:x\nB") == vec![RawItem::Unsupported]);
+}
+
+#[test]
+fn a_broken_or_endless_page_name_does_not_cost_the_address() {
+    let url = "https://a.com";
+    let with = |units: Vec<u16>| {
+        let mut all: Vec<u16> = format!("{url}\n").encode_utf16().collect();
+        all.extend(units);
+        read_from(vec![(url_format(), wide(url)), (page_format(), all)])
+    };
+    // Half a character, no terminator.
+    assert!(with(vec![0xD800]) == page(url, Some("\u{FFFD}")));
+    let endless = with(vec![u16::from(b'x'); 100_000]);
+    let [RawItem::Address { url: found, title }] = &endless[..] else {
+        panic!("no address");
+    };
+    assert_eq!(found, url);
+    assert!(title.as_ref().unwrap().len() < 5_000);
 }
 
 #[test]

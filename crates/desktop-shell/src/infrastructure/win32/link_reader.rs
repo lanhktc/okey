@@ -80,7 +80,7 @@ fn extension_of(file: &Path) -> String {
 fn look_at_one(item: RawItem) -> DroppedItem {
     match item {
         RawItem::Unsupported => DroppedItem::Unsupported,
-        RawItem::Address(url) => DroppedItem::Address { url, title: None },
+        RawItem::Address { url, title } => DroppedItem::Address { url, title },
         RawItem::Path(path) => look_at_path(path),
     }
 }

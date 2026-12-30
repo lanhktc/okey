@@ -128,6 +128,37 @@ pub(super) fn area_in(parent: HWND, window: HWND) -> RECT {
     rect
 }
 
+/// Whether values side by side are blocks of their own: the ground of the window between them,
+/// and white where nothing is chosen.
+pub(super) fn are_blocks(window: HWND, picture: &Picture, values: &[HWND]) -> bool {
+    use super::controls::is_checked;
+    let colors = super::paint::Colors::now();
+    let middle = |a: &RECT| (a.top + a.bottom) / 2;
+    let areas: Vec<_> = values.iter().map(|v| (*v, area_in(window, *v))).collect();
+    let apart = areas.windows(2).all(|pair| {
+        let [(_, a), (_, b)] = pair else { return false };
+        picture.at((a.right + b.left) / 2, middle(a)) == colors.face
+    });
+    let mut free = areas.iter().filter(|(v, _)| !is_checked(*v));
+    apart && free.all(|(_, a)| picture.at(a.left + 12, middle(a)) == colors.paper)
+}
+
+/// Whether the mouse over `control` looks as if it could click.
+pub(super) fn is_hand_on(window: HWND, control: HWND) -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetCursor, IDC_ARROW, IDC_HAND, LoadCursorW, SetCursor, WM_SETCURSOR,
+    };
+    // SAFETY: shared cursors of Windows; the one of this thread, which has no visible window.
+    unsafe {
+        let before = SetCursor(LoadCursorW(null_mut(), IDC_ARROW));
+        let answer = super::controls::send(window, WM_SETCURSOR, control as usize, 0);
+        let is_hand = GetCursor() == LoadCursorW(null_mut(), IDC_HAND);
+        SetCursor(before);
+        assert_eq!(is_hand, answer != 0, "Windows would change it again");
+        is_hand
+    }
+}
+
 /// The inside of a window as Windows really paints it: "shown" for a moment, but completely
 /// transparent, so that nobody sees it and the mouse goes through it; without the keyboard and
 /// without a button in the taskbar. Then it is hidden again.

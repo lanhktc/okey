@@ -9,6 +9,7 @@ use windows_input_integration::domain::support::UnsupportedReason;
 use super::launching::OpenFailure;
 use super::ports::LoadNotice;
 use super::privacy_form::words;
+use super::stopwatch::Session;
 use crate::domain::language::UiLanguage;
 use crate::domain::launcher::BOARD_CAPACITY;
 use crate::domain::macro_catalog::{ImportPlan, MacroEntry};
@@ -121,8 +122,8 @@ ui_strings! {
     FloatingEnabled: "&Hiện nút nổi trên màn hình" | "Show the floating &button on the screen";
     FloatingReset: "Đưa về &vị trí mặc định" | "Move it to the &default place";
     WidgetClock: "Hiện giờ, &ngày, ngày âm và nút đổi ngày ở đầu widget" | "Show the &time, the dates and the date converter in the widget";
-    WidgetTimer: "Hẹn giờ khi &bấm vào giờ ở đầu widget" | "Set a time&r by clicking the time in the widget";
-    FloatingNote: "Bấm nút nổi để mở widget, kéo để đổi chỗ. Widget đang mở thì đi cùng nút; giữ vào chỗ trống của widget cũng kéo được. Nút tự ẩn khi có ứng dụng toàn màn hình.\n\nMuốn thêm lối tắt: mở widget, rồi kéo ứng dụng, thư mục, tài liệu hoặc địa chỉ web vào." | "Click the button to open the widget, drag it to move it. The open widget moves with it, and can be dragged by any empty part. The button hides while an application is full screen.\n\nTo add shortcuts: open the widget, then drag applications, folders, documents or web addresses into it.";
+    WidgetTimer: "Hẹn giờ, bấm giờ khi &bấm vào giờ ở đầu widget" | "Time&r and stopwatch by clicking the time in the widget";
+    FloatingNote: "Bấm nút nổi để mở widget, kéo để đổi chỗ. Widget đang mở thì đi cùng nút; giữ vào chỗ trống của widget cũng kéo được. Nút tự ẩn khi có ứng dụng toàn màn hình.\n\nMuốn thêm lối tắt: mở widget, bấm dấu + để chọn, hoặc kéo ứng dụng, thư mục, tài liệu vào. Với trang web, kéo biểu tượng ở đầu thanh địa chỉ của trình duyệt." | "Click the button to open the widget, drag it to move it. The open widget moves with it, and can be dragged by any empty part. The button hides while an application is full screen.\n\nTo add shortcuts: open the widget, click + to choose them, or drag applications, folders or documents into it. For a web page, drag the icon at the start of the address bar.";
     // Permissions & privacy
     PermissionGrant: "Cấp &quyền…" | "&Allow…";
     PermissionRevoke: "Th&u hồi" | "&Take back";
@@ -213,10 +214,12 @@ ui_strings! {
     ImportStart: "&Nhập" | "&Import";
     // Widget
     WidgetTitle: "OKey" | "OKey";
-    WidgetVni: "VN&I" | "VN&I";
+    WidgetTelex: "Việt · &Telex" | "Viet · &Telex";
+    WidgetVni: "Việt · VN&I" | "Viet · VN&I";
     WidgetShortcuts: "&Lối tắt" | "Sho&rtcuts";
+    WidgetAdd: "Thêm lối tắt…" | "Add a shortcut…";
+    ShortcutsNotPicked: "Chưa mở được hộp chọn file. Hãy kéo lối tắt vào widget." | "The dialog to choose files could not be opened. Drag the shortcut into the widget instead.";
     WidgetMode: "Chế độ" | "Mode";
-    WidgetMethod: "Kiểu gõ" | "Typing method";
     WidgetSettings: "&Cài đặt…" | "&Settings…";
     WidgetHomePage: "Trang GitHub của OKey" | "OKey on GitHub";
     WidgetTextTools: "Chuyển &mã…" | "C&onvert…";
@@ -251,9 +254,23 @@ ui_strings! {
     TimerOver: "Hết giờ" | "Time is up";
     TimerInfo: "Hết giờ thì có thông báo, tiếng và thẻ \"Hết giờ\" ở nút nổi.\nVẫn chạy khi widget thu gọn. Thoát OKey thì mất." | "At the end: a notification, a sound, a label on the button.\nIt goes on while the widget is collapsed. Leaving OKey ends it.";
     TimerWrongNumber: "Nhập từ 1 tới 600 phút." | "Type 1 to 600 minutes.";
+    TimerPartCountdown: "Đếm ngược" | "Countdown";
+    TimerPartStopwatch: "&Bấm giờ" | "Stop&watch";
+    WatchStart: "Bắt đầ&u" | "St&art";
+    WatchPause: "Tạm &dừng" | "&Pause";
+    WatchGoOn: "Tiế&p tục" | "Contin&ue";
+    WatchReset: "Đặt &lại" | "&Reset";
+    WatchAdd: "T&hêm" | "&New";
+    WatchRemove: "&Xoá" | "De&lete";
+    WatchSessions: "Các phiên bấm giờ" | "Stopwatch sessions";
+    WatchRunning: "đang chạy" | "running";
+    WatchPaused: "tạm dừng" | "paused";
+    WatchUnused: "chưa chạy" | "not started";
+    LeaveWatch: "Đang bấm giờ. Thoát OKey thì số đã đếm mất.\n\nVẫn thoát?" | "The stopwatch is running. If you exit OKey its time is lost.\n\nExit anyway?";
+    WatchInfo: "Vẫn tính khi widget thu gọn. Thoát OKey thì mất." | "Goes on while the widget is collapsed. Lost when OKey exits.";
     LabelTimeUp: "Hết giờ" | "Time up";
     WidgetEmptyTitle: "Chưa có lối tắt nào" | "No shortcuts yet";
-    WidgetEmpty: "Kéo ứng dụng, thư mục, tài liệu hoặc địa chỉ web vào đây." | "Drag applications, folders, documents or web addresses here.";
+    WidgetEmpty: "Bấm dấu + để chọn lối tắt trên máy, hoặc kéo ứng dụng, thư mục, tài liệu vào đây. Với trang web, kéo biểu tượng ở đầu thanh địa chỉ." | "Click + to choose shortcuts on this computer, or drag applications, folders or documents here. For a web page, drag the icon at the start of the address bar.";
     ShortcutOpen: "&Mở" | "&Open";
     ShortcutRename: "Đổi &tên" | "&Rename";
     ShortcutMoveBefore: "Dời &lên trước" | "Move &before";
@@ -388,9 +405,55 @@ fn method_label(method: InputMethod) -> TextKey {
     }
 }
 
-/// The question before leaving while a countdown runs.
-pub(crate) fn leave_timer(minutes: u16, language: UiLanguage) -> String {
+/// Name of a session of the stopwatch, and on a second line what it does. Without its time: a
+/// text that changes every second only disturbs.
+pub(crate) fn session_row(session: &Session, language: UiLanguage) -> String {
+    let (watch, number) = (&session.watch, session.number);
+    let does = text(
+        match (watch.is_running(), watch.is_unused()) {
+            (true, _) => TextKey::WatchRunning,
+            (false, true) => TextKey::WatchUnused,
+            (false, false) => TextKey::WatchPaused,
+        },
+        language,
+    );
     match language {
+        UiLanguage::Vietnamese => format!("Phiên {number}\n{does}"),
+        UiLanguage::English => format!("Session {number}\n{does}"),
+    }
+}
+
+/// The question before leaving while a countdown of `minutes` runs, `sessions` of the
+/// stopwatch, or both.
+pub(crate) fn leave_timer(minutes: Option<u16>, sessions: usize, language: UiLanguage) -> String {
+    let watch = sessions > 0;
+    let is_vietnamese = language == UiLanguage::Vietnamese;
+    let Some(minutes) = minutes else {
+        return match sessions {
+            0 | 1 => text(TextKey::LeaveWatch, language).to_owned(),
+            _ if is_vietnamese => format!(
+                "Đang bấm giờ {sessions} phiên. Thoát OKey thì số đã đếm mất.\n\nVẫn thoát?"
+            ),
+            _ => format!(
+                "{sessions} stopwatch sessions are running. If you exit OKey their times are \
+                 lost.\n\nExit anyway?"
+            ),
+        };
+    };
+    let counted = match sessions {
+        0 | 1 if is_vietnamese => "đang bấm giờ".to_owned(),
+        0 | 1 => "the stopwatch".to_owned(),
+        _ if is_vietnamese => format!("đang bấm giờ {sessions} phiên"),
+        _ => format!("{sessions} stopwatch sessions"),
+    };
+    match language {
+        UiLanguage::Vietnamese if watch => format!(
+            "Đang hẹn giờ {minutes} phút và {counted}. Thoát OKey thì hẹn giờ sẽ không báo, số của bấm giờ cũng mất.\n\nVẫn thoát?"
+        ),
+        UiLanguage::English if watch => format!(
+            "A timer of {minutes} min and {counted} are running. If you exit OKey the timer \
+             will not ring, and the time of the stopwatch is lost.\n\nExit anyway?"
+        ),
         UiLanguage::Vietnamese => format!(
             "Đang hẹn giờ {minutes} phút. Thoát OKey thì hẹn giờ mất và sẽ không báo.\n\nVẫn thoát?"
         ),

@@ -81,6 +81,117 @@ fn tha_ung_dung_thu_muc_tai_lieu_va_dia_chi_web_thi_co_loi_tat_dung_ten_va_duoc_
     assert_eq!(w.widget().hint, None);
 }
 
+/// Names of the shortcuts made of one address with these page titles.
+fn names_of(url: &str, titles: &[Option<&str>]) -> Vec<String> {
+    let mut w = World::new();
+    w.open_widget();
+    w.app
+        .items_dropped(titles.iter().map(|t| address(url, *t)).collect());
+    w.names()
+}
+
+#[test]
+fn trang_web_keo_tu_trinh_duyet_thi_loi_tat_mang_ten_trang() {
+    let mut w = World::new();
+    w.open_widget();
+    w.app.items_dropped(vec![
+        address(
+            "https://docs.google.com/a",
+            Some("Kế hoạch 2027 - Google Tài liệu"),
+        ),
+        address(
+            "https://docs.google.com/b",
+            Some(" Danh bạ \u{202E}- Google Trang tính "),
+        ),
+    ]);
+    assert_eq!(
+        w.names(),
+        [
+            "Kế hoạch 2027 - Google Tài liệu",
+            "Danh bạ - Google Trang tính"
+        ],
+        "hai trang của một nơi không trùng tên, ký tự ẩn bị bỏ"
+    );
+    let stored = w.launcher.borrow();
+    assert_eq!(stored.stored.shortcuts()[0].label.as_str(), w.names()[0]);
+}
+
+#[test]
+fn ten_trang_co_so_thong_bao_o_dau_thi_bo_so_do() {
+    let titles = [
+        "(3) Facebook",
+        "(99+) Tin nhắn",
+        "(500) Days of Summer",
+        "(3)",
+        "(a) Mục a",
+    ];
+    assert_eq!(
+        names_of("https://www.example.com/x", &titles.map(Some)),
+        [
+            "Facebook",
+            "Tin nhắn",
+            "(500) Days of Summer",
+            "(3)",
+            "(a) Mục a"
+        ]
+    );
+}
+
+#[test]
+fn ten_trang_trong_hoac_chinh_la_dia_chi_thi_dung_ten_mien() {
+    let titles = [
+        None,
+        Some("  \u{200B} "),
+        Some("https://www.example.com/x"),
+        Some("www.example.com/x/"),
+        Some("https://example.com/cho-khac"),
+    ];
+    for name in names_of("https://www.example.com/x", &titles) {
+        assert_eq!(name, "example.com");
+    }
+    // Địa chỉ dài hơn tên dài nhất được giữ.
+    let long = format!("example.com/{}", "a".repeat(200));
+    let names = names_of(&format!("https://{long}"), &[Some(&long)]);
+    assert_eq!(names, ["example.com"]);
+}
+
+#[test]
+fn icon_cua_loi_tat_web_la_chu_dau_cua_ten_mien_va_nhu_nhau_trong_mot_ten_mien() {
+    let mut w = World::new();
+    w.open_widget();
+    w.app.items_dropped(vec![
+        address("https://www.facebook.com/a", Some("Bạn bè")),
+        address("http://FACEBOOK.com:8080/b?c", None),
+        address("https://docs.google.com", None),
+        address("https://192.168.1.1", None),
+    ]);
+    w.drop_paths(&[(r"C:\Apps\tool.exe", false)]);
+    let marks: Vec<_> = w.widget().shortcuts.iter().map(|s| s.mark).collect();
+    let letters: Vec<_> = marks.iter().map(|m| m.map(|m| m.letter)).collect();
+    assert_eq!(
+        letters,
+        [Some('F'), Some('F'), Some('D'), Some('1'), None],
+        "chỉ lối tắt web có chữ"
+    );
+    assert_eq!(marks[0], marks[1]);
+    assert_ne!(marks[0], marks[2]);
+}
+
+#[test]
+fn cau_nhac_noi_ro_keo_trang_web_tu_dau() {
+    let mut w = World::new();
+    w.open_widget();
+    let hint = |w: &World| w.widget().hint.unwrap();
+    assert!(hint(&w).contains("đầu thanh địa chỉ"), "{}", hint(&w));
+    assert!(hint(&w).contains("Bấm dấu +"), "{}", hint(&w));
+    w.open_page(3);
+    w.select(
+        desktop_shell::application::settings_form::FieldId::Language,
+        1,
+    );
+    assert!(hint(&w).contains("address bar"), "{}", hint(&w));
+}
+
 #[test]
 fn tha_muc_khong_ho_tro_thi_noi_ro_ly_do_va_khong_tao_loi_tat() {
     for (item, reason) in [
@@ -293,6 +404,85 @@ fn okey_chay_quyen_quan_tri_thi_khong_mo_loi_tat_va_noi_ly_do() {
     w.used(WidgetInput::Open(id));
     assert!(open_requests(&mut w).is_empty());
     assert!(w.widget().message.unwrap().contains("quyền quản trị"));
+}
+
+/// Programs the user picked in the dialog.
+fn picked(paths: &[&str]) -> Vec<DroppedItem> {
+    let item = |path: &&str| DroppedItem::Path {
+        path: (*path).to_owned(),
+        is_folder: false,
+        icon: None,
+    };
+    paths.iter().map(item).collect()
+}
+
+#[test]
+fn bam_o_cong_thi_chon_duoc_loi_tat_tren_may() {
+    let mut w = World::new();
+    w.open_widget();
+    assert!(w.widget().can_add, "chưa có lối tắt nào cũng thêm được");
+    w.app.take_effects();
+    w.used(WidgetInput::AddShortcut);
+    assert_eq!(w.app.take_effects(), [Effect::PickShortcuts]);
+    w.used(WidgetInput::AddShortcut);
+    assert!(w.app.take_effects().is_empty(), "hộp chọn đang mở");
+    w.app
+        .shortcuts_picked(Ok(picked(&[r"C:\Zalo.lnk", r"C:\tool.exe", r"C:\x.bat"])));
+    assert_eq!(w.names(), ["Zalo", "tool"]);
+    let message = w.widget().message.unwrap();
+    assert!(message.contains("x.bat"), "mục bị từ chối: {message}");
+    assert_eq!(w.launcher.borrow().stored.shortcuts().len(), 2);
+    w.app.take_effects();
+    w.used(WidgetInput::AddShortcut);
+    assert_eq!(w.app.take_effects(), [Effect::PickShortcuts]);
+}
+
+#[test]
+fn dong_hop_chon_thi_khong_doi_gi_va_mo_lai_duoc() {
+    let mut w = with_files(&[r"C:\a.exe"]);
+    let before = w.widget().message;
+    w.used(WidgetInput::AddShortcut);
+    w.app.shortcuts_picked(Err(OpenFailure::Cancelled));
+    assert_eq!(w.names(), ["a"]);
+    assert_eq!(w.widget().message, before);
+    w.used(WidgetInput::AddShortcut);
+    w.app.shortcuts_picked(Err(OpenFailure::Other));
+    assert!(w.widget().message.unwrap().contains("hộp chọn"));
+    w.app.take_effects();
+    w.used(WidgetInput::AddShortcut);
+    assert_eq!(w.app.take_effects(), [Effect::PickShortcuts]);
+    // The widget was collapsed while the dialog was open.
+    w.used(WidgetInput::Collapse);
+    w.app.shortcuts_picked(Ok(picked(&[r"C:\b.exe"])));
+    assert_eq!(w.launcher.borrow().stored.shortcuts().len(), 2);
+    assert_eq!(w.notifications().len(), 1);
+}
+
+#[test]
+fn okey_chay_quyen_quan_tri_thi_khong_mo_hop_chon_va_noi_ly_do() {
+    let mut w = World::after(Before {
+        elevated: true,
+        ..Before::default()
+    });
+    w.open_widget();
+    w.app.take_effects();
+    w.used(WidgetInput::AddShortcut);
+    assert!(w.app.take_effects().is_empty());
+    assert!(w.widget().message.unwrap().contains("quyền quản trị"));
+}
+
+#[test]
+fn bang_day_thi_khong_con_o_cong() {
+    let mut w = World::new();
+    w.open_widget();
+    let paths: Vec<_> = (0..BOARD_CAPACITY)
+        .map(|i| format!(r"C:\a{i}.exe"))
+        .collect();
+    let paths: Vec<_> = paths.iter().map(String::as_str).collect();
+    w.app.items_dropped(picked(&paths[1..]));
+    assert!(w.widget().can_add);
+    w.app.items_dropped(picked(&paths[..1]));
+    assert!(!w.widget().can_add);
 }
 
 #[test]

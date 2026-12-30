@@ -7,12 +7,12 @@
 
 use std::cell::{OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
-use std::ptr::null;
+use std::ptr::{null, null_mut};
 use std::rc::Rc;
 
 use windows_sys::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::{
-    DT_END_ELLIPSIS, DT_HIDEPREFIX, DT_NOPREFIX, DT_SINGLELINE, DT_VCENTER, HDC, HFONT,
+    DT_CENTER, DT_END_ELLIPSIS, DT_HIDEPREFIX, DT_NOPREFIX, DT_SINGLELINE, DT_VCENTER, HDC, HFONT,
     InvalidateRect,
 };
 use windows_sys::Win32::UI::Controls::{
@@ -20,8 +20,8 @@ use windows_sys::Win32::UI::Controls::{
     NM_CUSTOMDRAW, NMCUSTOMDRAW, NMHDR, ODS_FOCUS, ODS_NOFOCUSRECT, ODS_SELECTED, ODT_LISTBOX,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    BM_GETSTATE, LB_GETTEXT, LB_GETTEXTLEN, UISF_HIDEACCEL, UISF_HIDEFOCUS, WM_GETFONT,
-    WM_QUERYUISTATE,
+    BM_GETSTATE, IDC_HAND, LB_GETTEXT, LB_GETTEXTLEN, LoadCursorW, SetCursor, UISF_HIDEACCEL,
+    UISF_HIDEFOCUS, WM_GETFONT, WM_QUERYUISTATE,
 };
 
 use super::controls::{Font, is_enabled, send, text_of};
@@ -40,10 +40,10 @@ mod cards;
 mod ground;
 
 use self::cards::{
-    CardFonts, ON_CARD, Today, draw_answer, draw_day, draw_note, draw_over, draw_part_of_today,
-    draw_remaining, draw_today,
+    CardFonts, ON_CARD, Today, draw_answer, draw_below_first, draw_day, draw_fact, draw_note,
+    draw_over, draw_part_of_today, draw_remaining, draw_timed, draw_today,
 };
-pub(super) use self::cards::{CardPart, TimerFace, TodayCard};
+pub(super) use self::cards::{CardPart, ROW_ICON_ROOM, TimedRow, TimerFace, TodayCard};
 #[cfg(test)]
 pub(super) use self::ground::GROUNDS;
 pub(super) use self::ground::{FieldLook, Inside, draws_ground, frame_clicked};
@@ -68,8 +68,10 @@ pub(super) mod icon {
     pub(in super::super) const LATER: char = '\u{E76C}';
     pub(in super::super) const MACROS: char = '\u{E945}';
     pub(in super::super) const PASTE: char = '\u{E77F}';
+    pub(in super::super) const PAUSE: char = '\u{E769}';
     pub(in super::super) const PLAY: char = '\u{E768}';
     pub(in super::super) const PRIVACY: char = '\u{EA18}';
+    pub(in super::super) const RESET: char = '\u{E72C}';
     pub(in super::super) const SAVE: char = '\u{E74E}';
     pub(in super::super) const SETTINGS: char = '\u{E713}';
     pub(in super::super) const STOP: char = '\u{E71A}';
@@ -93,16 +95,14 @@ const PAD: i32 = 9;
 const RADIUS: i32 = 8;
 /// Of what is chosen, inside of something with [`RADIUS`].
 const INNER_RADIUS: i32 = 6;
-/// Between a value that is chosen and the edge of the ground below.
-const GROUND: i32 = 2;
 
 /// How a button is painted.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum ButtonLook {
-    /// One of several values side by side; whether it is the first and the last one.
-    Choice { first: bool, last: bool },
-    /// The same, larger and as wide as there is room: how the user types.
-    Mode { first: bool },
+    /// One of several values side by side, each a block of its own, or a switch.
+    Choice,
+    /// A way to type: the same, larger and as wide as there is room.
+    Mode,
     /// Something that happens, perhaps with an icon.
     Action(Option<char>),
     /// A box to check, with its text.
@@ -117,6 +117,9 @@ pub(super) enum ButtonLook {
     Big,
     /// The one thing to do on a page.
     Main(char),
+    /// An empty place among the shortcuts that adds one. `over`: something is dragged over the
+    /// board and would go here; `lit`: the board has another color then.
+    Add { over: bool, lit: bool },
     /// A part of the card with the time, for the keyboard only.
     Part,
     /// The mark of GitHub and the first line of the text, on the ground. The rest of the text
@@ -131,8 +134,6 @@ pub(super) enum TextLook {
     Quiet,
     /// Text on the white board; `true`: a heading.
     OnBoard(bool),
-    /// The same, in the color of what is chosen.
-    Accent,
     /// The same, for Sundays.
     Sunday,
 }
@@ -142,22 +143,29 @@ pub(super) enum TextLook {
 pub(super) enum Look {
     Button(ButtonLook),
     Text(TextLook),
-    /// An icon in its own place; `true`: in a box, as a place for something new.
-    Picture(char, bool),
+    /// An icon in its own place.
+    Picture(char),
     /// The board, below the grid; `true` while something is dragged over it.
     Board(bool),
     /// A list of pages with these icons.
     Pages(&'static [char]),
+    /// A list of things that are timed, see [`TimedRow`].
+    Timed,
     /// Something in a frame of its own.
     Field(FieldLook),
     /// The time on a card, see `show_today`.
     Today,
     /// The answer of the date converter.
     Answer,
+    /// A name and below it a value, as a block.
+    Fact,
     /// Two lines about what will happen, or one about what is wrong.
     Note,
-    /// The time left of a countdown; how much is over, in thousandths.
-    Remaining(u16),
+    /// The time left of a countdown; how much is over, in thousandths. `None`: a stopwatch,
+    /// which has no end.
+    Remaining(Option<u16>),
+    /// A quiet line; the text has another one before it, which only screen readers get.
+    BelowFirst,
     /// A countdown is over.
     Over,
 }
@@ -302,16 +310,12 @@ impl Theme {
             0
         };
         let (font, more) = match look {
-            ButtonLook::Mode { .. } => {
+            ButtonLook::Mode => {
                 let own = &fonts.cards().mode_bold;
                 let seen = own.label_size(self.window, text).0;
-                return seen + icon + 2 * s(PAD) + s(GROUND);
+                return seen + icon + 2 * s(PAD);
             }
-            ButtonLook::Choice { first, last } => {
-                let ends = i32::from(first) + i32::from(last);
-                let ground = if first && last { 0 } else { ends * s(GROUND) };
-                (&fonts.bold, icon + 2 * s(PAD) + ground)
-            }
+            ButtonLook::Choice => (&fonts.bold, icon + 2 * s(PAD)),
             ButtonLook::Action(Some(_)) | ButtonLook::Tint(..) => (normal, icon + 2 * s(PAD)),
             ButtonLook::Action(None) => (normal, 2 * s(PAD) + s(2)),
             ButtonLook::Main(_) => (&fonts.bold, icon + 2 * s(PAD)),
@@ -321,20 +325,11 @@ impl Theme {
                 let seen = fonts.bold.label_size(self.window, first_line(text)).0;
                 return seen + s(ICON + BESIDE_ICON) + 2 * s(PAD);
             }
-            ButtonLook::Flat(_) | ButtonLook::Day | ButtonLook::Part => return s(ICON + 12),
+            ButtonLook::Flat(_) | ButtonLook::Day | ButtonLook::Part | ButtonLook::Add { .. } => {
+                return s(ICON + 12);
+            }
         };
         font.label_size(self.window, text).0 + more
-    }
-}
-
-impl ButtonLook {
-    /// Whether it ends on the left and on the right, or goes on in the next value.
-    fn ends(self) -> (bool, bool) {
-        match self {
-            Self::Choice { first, last } => (first, last),
-            Self::Mode { first } => (first, !first),
-            _ => (true, true),
-        }
     }
 }
 
@@ -416,7 +411,12 @@ pub(super) fn paints(window: HWND, lparam: LPARAM) -> Option<LRESULT> {
     // Their texts are for screen readers: Windows would write them into the small place.
     let is_day = look == ButtonLook::Day;
     let is_part = look == ButtonLook::Part;
-    let is_small = is_day || is_part || matches!(look, ButtonLook::Flat(_) | ButtonLook::Home);
+    let is_small = is_day
+        || is_part
+        || matches!(
+            look,
+            ButtonLook::Flat(_) | ButtonLook::Home | ButtonLook::Add { .. }
+        );
     if !is_painted_here(request.dwDrawStage, !is_small && is_high_contrast()) {
         return Some(default);
     }
@@ -462,6 +462,25 @@ pub(super) fn paints(window: HWND, lparam: LPARAM) -> Option<LRESULT> {
     LRESULT::try_from(CDRF_SKIPDEFAULT).ok()
 }
 
+/// `WM_SETCURSOR` of a window with a theme, which comes also for its controls: the mouse becomes
+/// a hand on what a click presses. `false`: Windows decides.
+pub(super) fn sets_cursor(window: HWND, control: WPARAM) -> bool {
+    let control = control as HWND;
+    let look = dressed(window, control).map(|(_, look)| look);
+    let is_pressed =
+        matches!(look, Some(Look::Button(_) | Look::Pages(_) | Look::Timed)) && is_enabled(control);
+    if is_pressed {
+        show_hand();
+    }
+    is_pressed
+}
+
+/// The mouse as a hand.
+pub(super) fn show_hand() {
+    // SAFETY: shared cursor of Windows.
+    unsafe { SetCursor(LoadCursorW(null_mut(), IDC_HAND)) };
+}
+
 /// Whether OKey paints the button now. In high contrast the user needs exactly what Windows
 /// draws.
 fn is_painted_here(stage: u32, high_contrast: bool) -> bool {
@@ -490,6 +509,10 @@ impl Button {
             self.paint_on_card(dc, rect, icon, fonts);
             return;
         }
+        if let ButtonLook::Add { over, lit } = self.look {
+            self.paint_add(dc, rect, (over, lit), fonts);
+            return;
+        }
         if self.look == ButtonLook::Home {
             self.paint_home(dc, rect, fonts);
             return;
@@ -497,34 +520,9 @@ impl Button {
         let state = self.state;
         let filled = state.on || matches!(self.look, ButtonLook::Main(_));
         let scale = scale_of(&fonts.bold);
-        let ends = self.look.ends();
-        let seen = without_shadow(rect, ends, s);
-        let is_alone = ends == (true, true);
-        let mut surfaces = Vec::with_capacity(3);
-        // Values side by side lie on one ground, which goes on in the next control.
-        let place = if is_alone {
-            seen
-        } else {
-            let beyond = 4 * s(RADIUS);
-            let ground = RECT {
-                left: seen.left - if ends.0 { 0 } else { beyond },
-                right: seen.right + if ends.1 { 0 } else { beyond },
-                ..seen
-            };
-            surfaces.push(Surface {
-                shape: Shape::of(ground, s(RADIUS)),
-                fill: colors.track,
-                border: None,
-                lift: None,
-            });
-            RECT {
-                left: seen.left + if ends.0 { s(GROUND) } else { 0 },
-                top: seen.top + s(GROUND),
-                right: seen.right - if ends.1 { s(GROUND) } else { 0 },
-                bottom: seen.bottom - s(GROUND),
-            }
-        };
-        let radius = s(if is_alone { RADIUS } else { INNER_RADIUS });
+        let place = without_shadow(rect, s);
+        let radius = s(RADIUS);
+        let mut surfaces = Vec::with_capacity(2);
         let near = if state.hot {
             raised(scale)
         } else {
@@ -539,30 +537,26 @@ impl Button {
             (false, false) if state.pressed => (colors.lit, None, colors.ink),
             (false, false) => (colors.paper, Some(near), colors.ink),
         };
-        let is_bare = !is_alone && !filled && !state.hot && !state.pressed;
-        if !is_bare {
-            surfaces.push(Surface {
-                shape: Shape::of(place, radius),
-                fill: back,
-                border: (!filled && state.disabled).then_some((colors.soft, s(1).max(1))),
-                lift,
-            });
-        }
+        // White on a white card: the shadow alone does not make it a block.
+        let needs_edge = state.disabled || self.ground == colors.paper;
+        surfaces.push(Surface {
+            shape: Shape::of(place, radius),
+            fill: back,
+            border: (!filled && needs_edge).then_some((colors.soft, s(1).max(1))),
+            lift,
+        });
         if state.focus {
             let color = if filled { colors.on_accent } else { colors.ink };
-            let ground = if is_bare { colors.track } else { back };
             surfaces.push(Surface {
                 shape: Shape::of(inset(place, s(2)), radius - s(2)),
-                fill: ground,
+                fill: back,
                 border: Some((color, s(1).max(1))),
                 lift: None,
             });
         }
         surface::paint(dc, rect, self.ground, s(RADIUS + 6), &surfaces);
         let icon = match self.look {
-            ButtonLook::Choice { .. } | ButtonLook::Mode { .. } => {
-                filled.then_some(super::theme::icon::CHECK)
-            }
+            ButtonLook::Choice | ButtonLook::Mode => filled.then_some(super::theme::icon::CHECK),
             ButtonLook::Action(icon) => icon,
             ButtonLook::Main(icon) => Some(icon),
             ButtonLook::Check
@@ -571,6 +565,7 @@ impl Button {
             | ButtonLook::Day
             | ButtonLook::Part
             | ButtonLook::Home
+            | ButtonLook::Add { .. }
             | ButtonLook::Big => None,
         };
         let icon = icon.zip(fonts.icons.as_ref());
@@ -585,7 +580,7 @@ impl Button {
             0
         };
         let is_big = self.look == ButtonLook::Big;
-        let is_mode = matches!(self.look, ButtonLook::Mode { .. });
+        let is_mode = self.look == ButtonLook::Mode;
         let font = match (is_big, is_mode, filled) {
             (true, ..) => fonts.heading.handle(),
             (_, true, true) => fonts.cards().mode_bold.handle(),
@@ -623,7 +618,7 @@ impl Button {
             (false, true) => colors.track,
             (false, false) => rest,
         };
-        let place = without_shadow(rect, (true, true), s);
+        let place = without_shadow(rect, s);
         let edge = if state.focus {
             Some((colors.ink, s(1).max(1)))
         } else {
@@ -659,6 +654,69 @@ impl Button {
         draw_text(dc, &self.text, text, ink, self.format() | DT_END_ELLIPSIS);
     }
 
+    /// An empty place: a broken edge with a plus. Under the mouse, with the keyboard, or when
+    /// something would go there, the edge is whole.
+    fn paint_add(&self, dc: HDC, rect: RECT, (over, lit): (bool, bool), fonts: &Fonts) {
+        let colors = Colors::now();
+        let s = |length| fonts.bold.scale(length);
+        let around = if lit { colors.lit } else { colors.paper };
+        let state = self.state;
+        let is_near = over || state.hot || state.pressed || state.focus;
+        let back = match (over, state.pressed, state.hot) {
+            (true, ..) => colors.paper,
+            (_, true, _) => colors.soft,
+            (_, _, true) => colors.lit,
+            _ => around,
+        };
+        let line = s(if over { 2 } else { 1 }).max(1);
+        let edge = if is_near { colors.accent } else { colors.line };
+        let place = Surface {
+            shape: Shape::of(rect, s(RADIUS)),
+            fill: back,
+            border: Some((edge, line)),
+            lift: None,
+        };
+        surface::paint(dc, rect, around, s(RADIUS + 2), &[place]);
+        if !is_near {
+            // Gaps in the straight parts of the edge.
+            let (gap, step, corner) = (s(3).max(1), s(7).max(2), s(RADIUS));
+            let step = usize::try_from(step).unwrap_or(2);
+            for x in (rect.left + corner..rect.right - corner - gap + 1).step_by(step) {
+                for top in [rect.top, rect.bottom - line] {
+                    let hole = RECT {
+                        left: x,
+                        top,
+                        right: x + gap,
+                        bottom: top + line,
+                    };
+                    fill(dc, hole, back);
+                }
+            }
+            for y in (rect.top + corner..rect.bottom - corner - gap + 1).step_by(step) {
+                for left in [rect.left, rect.right - line] {
+                    let hole = RECT {
+                        left,
+                        top: y,
+                        right: left + line,
+                        bottom: y + gap,
+                    };
+                    fill(dc, hole, back);
+                }
+            }
+        }
+        if let Some(icons) = &fonts.icons {
+            draw_icon(dc, icon::ADD, rect, (icons.handle(), colors.accent));
+        } else {
+            draw_text(
+                dc,
+                "+",
+                rect,
+                (fonts.heading.handle(), colors.accent),
+                DT_SINGLELINE | DT_VCENTER | DT_CENTER | DT_NOPREFIX,
+            );
+        }
+    }
+
     /// The mark in the color of the text: it is not to be colored.
     fn paint_home(&self, dc: HDC, rect: RECT, fonts: &Fonts) {
         let colors = Colors::now();
@@ -669,7 +727,7 @@ impl Button {
             (false, true) => colors.track,
             (false, false) => self.ground,
         };
-        let place = without_shadow(rect, (true, true), s);
+        let place = without_shadow(rect, s);
         let is_marked = state.focus || (state.hot && !colors.shadows);
         let surface = Surface {
             shape: Shape::of(place, s(ON_CARD)),
@@ -779,20 +837,29 @@ pub(super) fn draws_item(window: HWND, lparam: LPARAM) -> bool {
         Look::Pages(icons) if request.CtlType == ODT_LISTBOX => {
             draw_page(&request, icons, &fonts);
         }
-        Look::Picture(icon, boxed) => {
-            draw_picture(request.hDC, request.rcItem, (icon, boxed), &fonts);
+        Look::Timed if request.CtlType == ODT_LISTBOX => draw_timed(&request, &fonts),
+        Look::Picture(icon) => {
+            draw_picture(request.hDC, request.rcItem, icon, &fonts);
         }
         Look::Board(lit) => draw_board(request.hDC, request.rcItem, lit, &fonts),
-        Look::Today | Look::Answer | Look::Note | Look::Remaining(_) | Look::Over => {
+        Look::Today
+        | Look::Answer
+        | Look::Fact
+        | Look::Note
+        | Look::Remaining(_)
+        | Look::BelowFirst
+        | Look::Over => {
             let (dc, rect, control) = (request.hDC, request.rcItem, request.hwndItem);
             let normal = send(control, WM_GETFONT, 0, 0) as HFONT;
             match (look, &*inner.today.borrow()) {
                 (Look::Today, Some(today)) => draw_today(dc, rect, today, normal, &fonts),
+                (Look::Fact, _) => draw_fact(dc, rect, &text_of(control), &fonts),
                 (Look::Answer, _) => draw_answer(dc, rect, &text_of(control), normal, &fonts),
                 (Look::Note, _) => draw_note(dc, rect, &text_of(control), normal, &fonts),
                 (Look::Remaining(done), _) => {
                     draw_remaining(dc, rect, (&text_of(control), done), normal, &fonts);
                 }
+                (Look::BelowFirst, _) => draw_below_first(dc, rect, &text_of(control), normal),
                 (Look::Over, _) => draw_over(dc, rect, &text_of(control), normal, &fonts),
                 _ => {}
             }
@@ -862,7 +929,7 @@ fn draw_page(request: &DRAWITEMSTRUCT, icons: &[char], fonts: &Fonts) {
 fn draw_board(dc: HDC, rect: RECT, lit: bool, fonts: &Fonts) {
     let colors = Colors::now();
     let s = |length| fonts.bold.scale(length);
-    let seen = without_shadow(rect, (true, true), s);
+    let seen = without_shadow(rect, s);
     let mut surface = card(seen, colors, fonts, resting(scale_of(&fonts.bold)));
     if lit {
         // As wide as the room around the grid, which has another color now.
@@ -871,22 +938,9 @@ fn draw_board(dc: HDC, rect: RECT, lit: bool, fonts: &Fonts) {
     surface::paint(dc, rect, colors.face, s(RADIUS + 6), &[surface]);
 }
 
-fn draw_picture(dc: HDC, rect: RECT, (icon, boxed): (char, bool), fonts: &Fonts) {
+fn draw_picture(dc: HDC, rect: RECT, icon: char, fonts: &Fonts) {
     let colors = Colors::now();
-    let s = |length| fonts.bold.scale(length);
-    if boxed {
-        let look = Panel {
-            fill: colors.paper,
-            border: colors.accent,
-            around: colors.lit,
-            thickness: s(2),
-            radius: s(RADIUS),
-            round: (true, true),
-        };
-        panel(dc, rect, look);
-    } else {
-        fill(dc, rect, colors.paper);
-    }
+    fill(dc, rect, colors.paper);
     if let Some(font) = &fonts.big_icons {
         draw_icon(dc, icon, rect, (font.handle(), colors.accent));
     }
@@ -907,7 +961,6 @@ pub(super) fn colors_text(window: HWND, dc: WPARAM, control: LPARAM) -> Option<L
         Some(Look::Text(TextLook::Quiet)) => (colors.on_face, colors.face),
         Some(Look::Text(TextLook::OnBoard(true))) => (colors.ink, colors.paper),
         Some(Look::Text(TextLook::OnBoard(false))) => (colors.quiet, colors.paper),
-        Some(Look::Text(TextLook::Accent)) => (colors.accent, colors.paper),
         Some(Look::Text(TextLook::Sunday)) => (colors.sunday, colors.paper),
         // Windows asks for a box that is switched off like this, too.
         Some(Look::Field(FieldLook::Input)) => (colors.off, colors.paper),

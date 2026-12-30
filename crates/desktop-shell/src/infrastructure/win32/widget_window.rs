@@ -1,11 +1,11 @@
-//! The widget window: quick mode and method, the shortcuts, settings, collapse. Created when opened, destroyed when
+//! The widget window: how to type, the shortcuts, settings, collapse. Created when opened, destroyed when
 //! collapsed; it decides nothing itself.
 
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::ptr::{null, null_mut};
 
-use typing_engine::{InputMethod, InputMode};
+use typing_engine::InputMethod;
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::{
     COLOR_3DFACE, HBRUSH, InvalidateRect, RDW_ALLCHILDREN, RDW_UPDATENOW, RedrawWindow,
@@ -17,13 +17,13 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     BN_CLICKED, BS_AUTORADIOBUTTON, BS_PUSHBUTTON, BS_PUSHLIKE, CreateWindowExW, DefWindowProcW,
-    DestroyWindow, GWL_STYLE, GetClientRect, GetWindowRect, IDC_ARROW, IDC_HAND, IDCANCEL, IsChild,
-    LoadCursorW, PostMessageW, RegisterClassExW, SW_SHOW, SetCursor, SetForegroundWindow,
-    SetWindowLongPtrW, ShowWindow, WA_INACTIVE, WM_ACTIVATE, WM_APP, WM_CAPTURECHANGED, WM_CLOSE,
-    WM_COMMAND, WM_CONTEXTMENU, WM_CTLCOLORSTATIC, WM_DPICHANGED, WM_DRAWITEM, WM_ERASEBKGND,
-    WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_NOTIFY, WM_SETCURSOR, WM_SETFOCUS,
-    WM_SYSCOLORCHANGE, WM_THEMECHANGED, WM_TIMER, WNDCLASSEXW, WS_BORDER, WS_EX_COMPOSITED,
-    WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_GROUP, WS_POPUP, WS_TABSTOP,
+    DestroyWindow, GWL_STYLE, GetClientRect, GetWindowRect, IDC_ARROW, IDCANCEL, IsChild,
+    LoadCursorW, PostMessageW, RegisterClassExW, SW_SHOW, SetForegroundWindow, SetWindowLongPtrW,
+    ShowWindow, WA_INACTIVE, WM_ACTIVATE, WM_APP, WM_CAPTURECHANGED, WM_CLOSE, WM_COMMAND,
+    WM_CONTEXTMENU, WM_CTLCOLORSTATIC, WM_DPICHANGED, WM_DRAWITEM, WM_ERASEBKGND, WM_LBUTTONDOWN,
+    WM_LBUTTONUP, WM_MOUSEMOVE, WM_NOTIFY, WM_SETCURSOR, WM_SETFOCUS, WM_SYSCOLORCHANGE,
+    WM_THEMECHANGED, WM_TIMER, WNDCLASSEXW, WS_BORDER, WS_EX_COMPOSITED, WS_EX_TOOLWINDOW,
+    WS_EX_TOPMOST, WS_GROUP, WS_POPUP, WS_TABSTOP,
 };
 
 use super::carry::{self, Release};
@@ -45,7 +45,7 @@ use super::widget_page::Panel;
 use super::widget_place::beside;
 use super::{host, system, wide};
 use crate::application::clock::ClockTime;
-use crate::application::countdown::{TimerInput, TimerState};
+use crate::application::countdown::{TimerInput, TimerPart, TimerState};
 use crate::application::date_form::DateInput;
 use crate::application::month_page::MonthInput;
 use crate::application::widget::{ItemAction, PageView, WidgetInput, WidgetView, version_and_page};
@@ -74,7 +74,6 @@ const WM_OKEY_ICONS: u32 = WM_APP + 3;
 /// Take items from other windows from now on.
 const WM_OKEY_ACCEPT: u32 = WM_APP + 4;
 
-const ID_VIETNAMESE: usize = 11;
 const ID_ENGLISH: usize = 12;
 const ID_TELEX: usize = 13;
 const ID_VNI: usize = 14;
@@ -83,6 +82,7 @@ const ID_SETTINGS: usize = 17;
 const ID_TEXT_TOOLS: usize = 18;
 const ID_DATES: usize = 19;
 const ID_HOME: usize = 20;
+const ID_ADD: usize = 21;
 /// Also what Esc sends.
 #[allow(
     clippy::cast_sign_loss,
@@ -95,7 +95,7 @@ const SIZE: (i32, i32) = (420, 410);
 const MARGIN: i32 = 10;
 const GAP: i32 = 6;
 const LINE: i32 = 28;
-/// The choices of a mode and of a typing method: what OKey is for comes first and is large.
+/// The choice of how to type: what OKey is for comes first and is large.
 const MODES: i32 = 38;
 /// The card with the time, and how much taller the widget is with it.
 const CLOCK: i32 = 34;
@@ -105,8 +105,6 @@ const ON_CARD: i32 = 24;
 const MESSAGE_HEIGHT: i32 = 34;
 /// Between the widget and the button.
 const BESIDE: i32 = 8;
-/// Between the choice of a mode and the one of a typing method.
-const BETWEEN: i32 = 10;
 
 const SETTINGS: ButtonLook = ButtonLook::Action(Some(icon::SETTINGS));
 const TEXT_TOOLS: ButtonLook = ButtonLook::Action(Some(icon::CHARACTERS));
@@ -142,10 +140,10 @@ pub(super) struct WidgetWindow {
     panel: Option<Panel>,
     /// Midnight of the day that was told last.
     today: Cell<Option<ClockTime>>,
-    /// Names of the two choices, for screen readers.
-    names: [HWND; 2],
-    modes: [(HWND, InputMode); 2],
-    methods: [(HWND, InputMethod); 2],
+    /// Names the choice of how to type, for screen readers.
+    ways: HWND,
+    /// The ways to type side by side; without a typing method: English.
+    choices: [(HWND, Option<InputMethod>); 3],
     grid_label: HWND,
     message: HWND,
     settings: HWND,
@@ -214,11 +212,10 @@ impl WidgetWindow {
             },
         );
         let l = &view.labels;
-        let choice = |text, id, first| {
-            let group = if first { WS_GROUP } else { 0 };
+        let choice = |text, id, group| {
             let style = (BS_AUTORADIOBUTTON | BS_PUSHLIKE) as u32 | WS_TABSTOP | group;
             let button = create(window, "BUTTON", text, style, id);
-            theme.dress(button, Look::Button(choice_look(first)));
+            theme.dress(button, Look::Button(ButtonLook::Mode));
             button
         };
         let button = |text, id, look| {
@@ -227,18 +224,14 @@ impl WidgetWindow {
             theme.dress(button, Look::Button(look));
             button
         };
-        let mode_name = create_group(window, l.mode_group);
-        let modes = [
+        let ways = create_group(window, l.ways);
+        let choices = [
             (
-                choice(l.vietnamese, ID_VIETNAMESE, true),
-                InputMode::Vietnamese,
+                choice(l.telex, ID_TELEX, WS_GROUP),
+                Some(InputMethod::Telex),
             ),
-            (choice(l.english, ID_ENGLISH, false), InputMode::English),
-        ];
-        let method_name = create_group(window, l.method_group);
-        let methods = [
-            (choice(l.telex, ID_TELEX, true), InputMethod::Telex),
-            (choice(l.vni, ID_VNI, false), InputMethod::Vni),
+            (choice(l.vni, ID_VNI, 0), Some(InputMethod::Vni)),
+            (choice(l.english, ID_ENGLISH, 0), None),
         ];
         // The order of the Tab key is the one on the card; what lies on it comes before it.
         let clock = Clock::new(window, &theme);
@@ -247,7 +240,7 @@ impl WidgetWindow {
         clock.goes_behind(dates);
         // Not visible (no size): it names the grid for screen readers and its access key.
         let grid_label = create(window, "STATIC", l.shortcuts, WS_GROUP, 0);
-        let board = Board::new(window, ID_GRID, &theme);
+        let board = Board::new(window, (ID_GRID, ID_ADD), grid_label, &theme);
         // SS_NOPREFIX: a name with `&` is shown as it is.
         let message = create(window, "STATIC", "", 0x0080, 0);
         let settings = button(l.settings, ID_SETTINGS, SETTINGS);
@@ -263,9 +256,8 @@ impl WidgetWindow {
             dates,
             panel: None,
             today: Cell::new(None),
-            names: [mode_name, method_name],
-            modes,
-            methods,
+            ways,
+            choices,
             grid_label,
             message,
             settings,
@@ -333,14 +325,12 @@ impl WidgetWindow {
 
     fn change(&mut self, view: WidgetView, moves: bool) {
         let l = &view.labels;
-        let [(vi, _), (en, _)] = self.modes;
-        let [(telex, _), (vni, _)] = self.methods;
+        let [(telex, _), (vni, _), (en, _)] = self.choices;
         for (window, text) in [
             (self.window, l.title),
-            (vi, l.vietnamese),
-            (en, l.english),
             (telex, l.telex),
             (vni, l.vni),
+            (en, l.english),
             (self.grid_label, l.shortcuts),
             (self.settings, l.settings),
             (self.text_tools, l.text_tools),
@@ -350,14 +340,9 @@ impl WidgetWindow {
         ] {
             set_text(window, text);
         }
-        for (group, name) in self.names.into_iter().zip([l.mode_group, l.method_group]) {
-            name_group(group, name);
-        }
+        name_group(self.ways, l.ways);
         // The buttons change by themselves when pressed: always set to what is in effect.
-        for (window, mode) in self.modes {
-            set_check(window, mode == view.mode);
-        }
-        for (window, method) in self.methods {
+        for (window, method) in self.choices {
             set_check(window, method == view.method);
         }
         self.board.show(&view, &self.theme);
@@ -394,7 +379,11 @@ impl WidgetWindow {
         };
         let shown = self.shown.as_ref();
         let timer = shown.and_then(|v| Some((v.timer?, &v.labels)));
-        let today = self.clock.tell(language, &self.theme, card, timer);
+        let watch = match page {
+            Some(PageView::Timer(t)) if t.part == TimerPart::Stopwatch => t.watches.beat(),
+            _ => None,
+        };
+        let today = self.clock.tell(language, &self.theme, card, timer, watch);
         self.clock.place_parts(language.is_some(), &self.theme);
         if let (Some(panel), Some(language)) = (&self.panel, language) {
             panel.tick(language, &self.theme);
@@ -428,7 +417,7 @@ impl WidgetWindow {
                 panel.close(&self.theme);
             }
             let is_empty = view.page.is_none();
-            self.board.set_shown(is_empty);
+            self.board.set_shown(is_empty, &self.theme);
             let is_open = matches!(view.page, Some(PageView::Dates(_)));
             let look = Look::Button(dates_look(is_open));
             if self.theme.dress(self.dates, look) {
@@ -521,21 +510,18 @@ fn shape_of(view: &WidgetView) -> Option<usize> {
         PageView::Dates(_) => 0,
         PageView::Month(month) => month.days.len(),
         // No month has as few days.
-        PageView::Timer(timer) => match timer.state {
-            TimerState::Idle => 1,
-            TimerState::Running(_) => 2,
-            TimerState::Over(_) => 3,
+        PageView::Timer(timer) => match (timer.part, &timer.state) {
+            (TimerPart::Countdown, TimerState::Idle) => 1,
+            (TimerPart::Countdown, TimerState::Running(_)) => 2,
+            (TimerPart::Countdown, TimerState::Over(_)) => 3,
+            // The list is as high as it has rows.
+            (TimerPart::Stopwatch, _) => 3 + timer.watches.sessions().len(),
         },
     })
 }
 
 fn dates_look(is_open: bool) -> ButtonLook {
     ButtonLook::Tint(icon::SWITCH, is_open)
-}
-
-/// Look of a mode or a typing method: two of them side by side.
-fn choice_look(first: bool) -> ButtonLook {
-    ButtonLook::Mode { first }
 }
 
 #[cfg(test)]

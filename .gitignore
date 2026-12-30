@@ -25,3 +25,6 @@ desktop.ini
 
 # --- Gói phát hành (deploy/package.ps1) ---
 /dist/
+
+# --- Cấu hình Claude Code riêng của từng máy ---
+/.claude/settings.local.json

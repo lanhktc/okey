@@ -6,7 +6,7 @@ use windows_sys::Win32::Graphics::Gdi::{HDC, InvalidateRect, RectVisible};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::SetFocus;
 use windows_sys::Win32::UI::WindowsAndMessaging::GetClientRect;
 
-use super::{ButtonLook, Fonts, INNER_RADIUS, Look, RADIUS, Theme, inner_of};
+use super::{Fonts, INNER_RADIUS, Look, RADIUS, Theme, inner_of};
 use crate::infrastructure::win32::controls::{Area, Font, is_enabled, place};
 use crate::infrastructure::win32::paint::{Colors, fill};
 use crate::infrastructure::win32::surface::{self, Lift, Shape, Surface};
@@ -54,20 +54,15 @@ thread_local! {
 impl Theme {
     /// Draws the ground again where a frame is or was.
     fn redraw(&self, frame: RECT) {
-        let area = with_shadow(frame, (true, true), |l| self.font.scale(l));
+        let area = with_shadow(frame, |l| self.font.scale(l));
         // SAFETY: valid window; `area` is read during the call.
         unsafe { InvalidateRect(self.window, &area, 1) };
     }
 
-    /// Puts a button where it is seen at `area`; the control is larger by its shadow.
-    pub(in super::super) fn place_button(&self, control: HWND, area: Area, look: ButtonLook) {
-        let area = with_shadow(rect_of(area), look.ends(), |l| self.font.scale(l));
-        place(control, area_of(area));
-    }
-
-    /// The same for the board, and for a group around buttons.
-    pub(in super::super) fn place_board(&self, control: HWND, area: Area) {
-        let area = with_shadow(rect_of(area), (true, true), |l| self.font.scale(l));
+    /// Puts a button where it is seen at `area`; the control is larger by its shadow. The same
+    /// for the board, and for a group around buttons.
+    pub(in super::super) fn place_button(&self, control: HWND, area: Area) {
+        let area = with_shadow(rect_of(area), |l| self.font.scale(l));
         place(control, area_of(area));
     }
 
@@ -151,24 +146,24 @@ fn area_of(rect: RECT) -> Area {
     }
 }
 
-/// What is seen at `rect` together with its shadow, on the sides where it ends.
-fn with_shadow(rect: RECT, ends: (bool, bool), s: impl Fn(i32) -> i32) -> RECT {
+/// What is seen at `rect` together with its shadow.
+fn with_shadow(rect: RECT, s: impl Fn(i32) -> i32) -> RECT {
     let (side, above, below) = SHADOW_ROOM;
     RECT {
-        left: rect.left - if ends.0 { s(side) } else { 0 },
+        left: rect.left - s(side),
         top: rect.top - s(above),
-        right: rect.right + if ends.1 { s(side) } else { 0 },
+        right: rect.right + s(side),
         bottom: rect.bottom + s(below),
     }
 }
 
 /// The way back.
-pub(super) fn without_shadow(rect: RECT, ends: (bool, bool), s: impl Fn(i32) -> i32) -> RECT {
+pub(super) fn without_shadow(rect: RECT, s: impl Fn(i32) -> i32) -> RECT {
     let (side, above, below) = SHADOW_ROOM;
     RECT {
-        left: rect.left + if ends.0 { s(side) } else { 0 },
+        left: rect.left + s(side),
         top: rect.top + s(above),
-        right: rect.right - if ends.1 { s(side) } else { 0 },
+        right: rect.right - s(side),
         bottom: rect.bottom - s(below),
     }
 }
@@ -244,7 +239,7 @@ pub(in super::super) fn draws_ground(window: HWND, dc: WPARAM) -> bool {
                 ..card(*rect, colors, &fonts, resting(scale_of(&fonts.bold)))
             },
         };
-        let whole = with_shadow(*rect, (true, true), s);
+        let whole = with_shadow(*rect, s);
         // WHY: a button that is painted asks for the ground below it, and a frame elsewhere
         // costs thousands of pixels each time.
         // SAFETY: valid device context; `whole` is read during the call.

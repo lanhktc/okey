@@ -84,11 +84,10 @@ unsafe extern "system" fn window_proc(
             host::with_widget(|w| w.take_focus());
             return 0;
         }
-        // Windows asks here also for the controls.
+        WM_SETCURSOR if theme::sets_cursor(window, wparam) => return 1,
         WM_SETCURSOR => {
             if host::with_widget(|w| w.is_clickable(wparam as HWND)) == Some(true) {
-                // SAFETY: shared cursor of Windows.
-                unsafe { SetCursor(LoadCursorW(null_mut(), IDC_HAND)) };
+                theme::show_hand();
                 return 1;
             }
         }

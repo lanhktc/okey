@@ -31,8 +31,9 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     LoadCursorW, LoadIconW, MSG, MSGFLT_ALLOW, OBJID_CLIENT, PostMessageW, PostQuitMessage,
     RegisterClassExW, SIZE_MINIMIZED, SW_RESTORE, SW_SHOW, SetForegroundWindow, SetWindowTextW,
     ShowWindow, TranslateMessage, WM_ACTIVATE, WM_APP, WM_COMMAND, WM_CTLCOLORSTATIC, WM_DESTROY,
-    WM_DPICHANGED, WM_ERASEBKGND, WM_KEYDOWN, WM_LBUTTONDOWN, WM_NOTIFY, WM_PASTE, WM_SETFOCUS,
-    WM_SIZE, WNDCLASSEXW, WS_CLIPCHILDREN, WS_GROUP, WS_OVERLAPPEDWINDOW, WS_TABSTOP, WS_VSCROLL,
+    WM_DPICHANGED, WM_ERASEBKGND, WM_KEYDOWN, WM_LBUTTONDOWN, WM_NOTIFY, WM_PASTE, WM_SETCURSOR,
+    WM_SETFOCUS, WM_SIZE, WNDCLASSEXW, WS_CLIPCHILDREN, WS_GROUP, WS_OVERLAPPEDWINDOW, WS_TABSTOP,
+    WS_VSCROLL,
 };
 
 use super::controls::{
@@ -104,14 +105,6 @@ thread_local! {
     static IS_CHANGED: Cell<bool> = const { Cell::new(false) };
     /// The last change came from the clipboard.
     static IS_PASTED: Cell<bool> = const { Cell::new(false) };
-}
-
-/// Look of value `index` of three side by side.
-fn value_look(index: usize) -> ButtonLook {
-    ButtonLook::Choice {
-        first: index == 0,
-        last: index == 2,
-    }
 }
 
 /// One of the two choices of a character set.
@@ -236,7 +229,7 @@ impl TextToolsWindow {
                 let group = if index == 0 { WS_GROUP } else { 0 };
                 let style = (BS_AUTORADIOBUTTON | BS_PUSHLIKE) as u32 | WS_TABSTOP | group;
                 let value = create(window, "BUTTON", text, style, first_id + index);
-                theme.dress(value, Look::Button(value_look(index)));
+                theme.dress(value, Look::Button(ButtonLook::Choice));
                 index += 1;
                 value
             });
@@ -257,13 +250,7 @@ impl TextToolsWindow {
             theme.dress(button, Look::Button(look));
             button
         };
-        let switch = |text, id| {
-            let alone = ButtonLook::Choice {
-                first: true,
-                last: true,
-            };
-            button(text, id, alone, BS_AUTOCHECKBOX | BS_PUSHLIKE)
-        };
+        let switch = |text, id| button(text, id, ButtonLook::Choice, BS_AUTOCHECKBOX | BS_PUSHLIKE);
         // In Tab order; a name stands before what it names, for screen readers.
         let from = charsets(labels.from, ID_FROM);
         let to = charsets(labels.to, ID_TO);
@@ -436,15 +423,16 @@ impl TextToolsWindow {
     fn least_room(&self) -> (i32, i32) {
         let s = |length| self.theme.font.scale(length);
         let l = &self.labels;
-        let charsets = l.charsets.iter().enumerate();
+        let charsets = l.charsets.iter();
         let charsets: i32 = charsets
-            .map(|(i, text)| self.theme.width(text, value_look(i)))
+            .map(|text| self.theme.width(text, ButtonLook::Choice))
             .sum();
+        let charsets = charsets + 2 * s(GAP);
         let buttons = [
             (l.paste, PASTE),
-            (l.remove_marks, value_look(0)),
-            (l.upper, value_look(0)),
-            (l.lower, value_look(0)),
+            (l.remove_marks, ButtonLook::Choice),
+            (l.upper, ButtonLook::Choice),
+            (l.lower, ButtonLook::Choice),
             (l.copy, COPY),
         ];
         let buttons = buttons.map(|(text, look)| self.theme.width(text, look));
@@ -480,22 +468,18 @@ impl TextToolsWindow {
         let mut y = s(GAP);
         for (charsets, x) in [(&self.from, left), (&self.to, second)] {
             line(charsets.name, x, y, column, s(NAME) - s(1));
-            let mut end = x;
-            for (i, (value, text)) in charsets
-                .values
-                .iter()
-                .zip(&self.labels.charsets)
-                .enumerate()
-            {
-                let width = self.theme.width(text, value_look(i));
+            let (mut start, mut end) = (x, x);
+            for (value, text) in charsets.values.iter().zip(&self.labels.charsets) {
+                let width = self.theme.width(text, ButtonLook::Choice);
                 let area = Area {
-                    x: end,
+                    x: start,
                     y: y + s(NAME),
                     width,
                     height: s(LINE),
                 };
-                self.theme.place_button(*value, area, value_look(i));
-                end += width;
+                self.theme.place_button(*value, area);
+                end = start + width;
+                start = end + s(GAP);
             }
             let area = Area {
                 x,
@@ -503,9 +487,7 @@ impl TextToolsWindow {
                 width: end - x,
                 height: s(NAME + LINE),
             };
-            // Exactly: children are left out when this window draws its ground, and nobody would
-            // draw what the group covers beyond its name and its values.
-            place(charsets.group, area);
+            self.theme.place_button(charsets.group, area);
         }
         y += s(NAME + LINE + GAP);
         line(self.source_name, left, y, column, s(NAME));
@@ -534,28 +516,24 @@ impl TextToolsWindow {
         line(self.version, right - version, note, version, s(NAME));
 
         let l = &self.labels;
-        let alone = ButtonLook::Choice {
-            first: true,
-            last: true,
-        };
-        let place_button = |button, x, width, look| {
+        let place_button = |button, x, width| {
             let area = Area {
                 x,
                 y: buttons,
                 width,
                 height: s(LINE),
             };
-            self.theme.place_button(button, area, look);
+            self.theme.place_button(button, area);
         };
         let mut x = left;
         for (button, text, look) in [
             (self.paste, l.paste, PASTE),
-            (self.remove_marks, l.remove_marks, alone),
-            (self.upper, l.upper, alone),
-            (self.lower, l.lower, alone),
+            (self.remove_marks, l.remove_marks, ButtonLook::Choice),
+            (self.upper, l.upper, ButtonLook::Choice),
+            (self.lower, l.lower, ButtonLook::Choice),
         ] {
             let width = self.theme.width(text, look);
-            place_button(button, x, width, look);
+            place_button(button, x, width);
             // What changes letters belongs together.
             x += width
                 + if button == self.paste {
@@ -565,7 +543,7 @@ impl TextToolsWindow {
                 };
         }
         let width = self.theme.width(l.copy, COPY);
-        place_button(self.copy, right - width, width, COPY);
+        place_button(self.copy, right - width, width);
     }
 
     /// The window moved to a screen with another DPI, or its scale changed.
@@ -845,6 +823,7 @@ unsafe extern "system" fn window_proc(
         }
         WM_ERASEBKGND if theme::draws_ground(window, wparam) => return 1,
         WM_LBUTTONDOWN if theme::frame_clicked(window, lparam) => return 0,
+        WM_SETCURSOR if theme::sets_cursor(window, wparam) => return 1,
         WM_NOTIFY => return theme::paints(window, lparam).unwrap_or(0),
         WM_CTLCOLORSTATIC => {
             if let Some(brush) = theme::colors_text(window, wparam, lparam) {

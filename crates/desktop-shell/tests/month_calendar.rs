@@ -30,6 +30,13 @@ fn opened(time: ClockTime) -> World {
     w
 }
 
+/// Name and value of both dates of the chosen day.
+fn facts(view: &MonthView) -> [(&str, &str); 2] {
+    view.details
+        .each_ref()
+        .map(|d| (d.0.as_str(), d.1.as_str()))
+}
+
 trait Month {
     fn ask(&mut self, input: MonthInput);
     fn month(&self) -> MonthView;
@@ -91,10 +98,10 @@ fn hom_nay_duoc_danh_dau_va_chi_tiet_ghi_du_hai_ngay() {
     assert!(day.is_today && day.solar == 29);
     assert_eq!(day.name, "Thứ Ba, 29/12/2026, Âm lịch 21/11");
     assert_eq!(
-        w.month().details,
+        facts(&w.month()),
         [
-            "Thứ Ba, 29/12/2026 · 21/11 năm Bính Ngọ",
-            "Tháng 11 âm lịch có 30 ngày · hôm nay"
+            ("Dương lịch · hôm nay", "Thứ Ba, 29/12/2026"),
+            ("Âm lịch · tháng 30 ngày", "21/11 năm Bính Ngọ")
         ]
     );
     let today = w
@@ -112,10 +119,12 @@ fn chon_mot_ngay_thi_chi_tiet_doi_theo_ke_ca_ngay_cua_thang_ben_canh() {
     let mut w = opened(on(2026, 12, 29));
     w.ask(MonthInput::Pick(9));
     assert_eq!(
-        w.month().details[0],
-        "Thứ Tư, 09/12/2026 · 1/11 năm Bính Ngọ"
+        facts(&w.month()),
+        [
+            ("Dương lịch", "Thứ Tư, 09/12/2026"),
+            ("Âm lịch · tháng 30 ngày", "1/11 năm Bính Ngọ")
+        ]
     );
-    assert_eq!(w.month().details[1], "Tháng 11 âm lịch có 30 ngày");
     // 3 January 2027, in the last place.
     w.ask(MonthInput::Pick(34));
     assert_eq!(w.month().title, "Tháng 1 năm 2027");
@@ -166,7 +175,7 @@ fn qua_nua_dem_thi_dau_hom_nay_doi_cho_con_ngay_dang_xem_giu_nguyen() {
     let today: Vec<_> = view.days.iter().flatten().filter(|d| d.is_today).collect();
     assert_eq!(today.len(), 1);
     assert_eq!((today[0].solar, w.chosen().solar), (30, 29));
-    assert!(!view.details[1].contains("hôm nay"));
+    assert!(!view.details[0].0.contains("hôm nay"));
 }
 
 #[test]
@@ -202,9 +211,10 @@ fn moi_nut_con_hien_khi_mo_trang_co_phim_truy_cap_rieng() {
 fn thang_nhuan_duoc_ghi_ro_o_mung_mot_va_o_chi_tiet() {
     let w = opened(on(2025, 7, 25));
     assert_eq!(w.chosen().lunar, "1/6N");
-    let details = w.month().details;
-    assert_eq!(details[0], "Thứ Sáu, 25/07/2025 · 1/6 nhuận năm Ất Tỵ");
-    assert_eq!(details[1], "Tháng 6 nhuận âm lịch có 29 ngày · hôm nay");
+    assert_eq!(
+        facts(&w.month())[1],
+        ("Âm lịch · tháng 29 ngày", "1/6 nhuận năm Ất Tỵ")
+    );
 }
 
 #[test]
@@ -236,10 +246,10 @@ fn giao_dien_tieng_anh_thi_lich_cung_tieng_anh() {
     assert_eq!(view.labels.weekdays[0], "Mo");
     assert_eq!(w.chosen().lunar, "1/6L");
     assert_eq!(
-        view.details,
+        facts(&view),
         [
-            "Friday, 25 Jul 2025 · Lunar 1/6 (leap), Ất Tỵ",
-            "Lunar month 6 (leap) has 29 days · today"
+            ("Solar · today", "Friday, 25 Jul 2025"),
+            ("Lunar · month of 29 days", "1/6 (leap), Ất Tỵ")
         ]
     );
 }

@@ -2,10 +2,9 @@
 
 use std::fmt;
 
-use lunar_calendar::{SolarDate, days_in_solar_month, lunar_date};
+use lunar_calendar::{LunarDate, SolarDate, days_in_month, days_in_solar_month, lunar_date};
 
 use super::clock::{ClockTime, long_date, lunar_day, month_title};
-use super::date_form::{both_dates, month_length};
 use super::text::{TextKey, text};
 use crate::domain::language::UiLanguage;
 
@@ -100,8 +99,8 @@ pub struct MonthView {
     pub has_earlier: bool,
     /// Whether there is a month after.
     pub has_later: bool,
-    /// The chosen day in full, and its lunar month.
-    pub details: [String; 2],
+    /// The chosen day: name and value of the solar date, then of the lunar one.
+    pub details: [(String, String); 2],
 }
 
 impl fmt::Debug for MonthView {
@@ -216,16 +215,7 @@ impl MonthPage {
             let day = self.months_on(months);
             day.and_then(lunar_date).is_some()
         };
-        let details = lunar_date(self.selected).map(|lunar| {
-            let mut month = month_length(lunar, language);
-            if self.selected == self.today {
-                month.push_str(match language {
-                    UiLanguage::Vietnamese => " · hôm nay",
-                    UiLanguage::English => " · today",
-                });
-            }
-            [both_dates(self.selected, lunar, language), month]
-        });
+        let details = lunar_date(self.selected).map(|lunar| self.details(lunar, language));
         MonthView {
             labels: MonthLabels {
                 page: t(TextKey::MonthPage),
@@ -245,5 +235,29 @@ impl MonthPage {
             has_later: is_there(1),
             details: details.unwrap_or_default(),
         }
+    }
+
+    fn details(&self, lunar: LunarDate, language: UiLanguage) -> [(String, String); 2] {
+        let mut solar = text(TextKey::DatesSolar, language).to_owned();
+        if self.selected == self.today {
+            solar.push_str(match language {
+                UiLanguage::Vietnamese => " · hôm nay",
+                UiLanguage::English => " · today",
+            });
+        }
+        let name = text(TextKey::DatesLunar, language);
+        let days = days_in_month(lunar.year, lunar.month, lunar.is_leap).unwrap_or_default();
+        let (date, year) = (lunar_day(lunar, language), lunar.year_name());
+        let lunar = match language {
+            UiLanguage::Vietnamese => (
+                format!("{name} · tháng {days} ngày"),
+                format!("{date} năm {year}"),
+            ),
+            UiLanguage::English => (
+                format!("{name} · month of {days} days"),
+                format!("{date}, {year}"),
+            ),
+        };
+        [(solar, long_date(self.selected, language)), lunar]
     }
 }

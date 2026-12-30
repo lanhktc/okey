@@ -48,6 +48,8 @@ const ALLOWED_COM: &[&str] = &[
     "Win32_System_Ole",
     "Win32_System_SystemServices",
     "Win32_UI_Shell",
+    // Only structures: the filter of the dialog that chooses shortcuts.
+    "Win32_UI_Shell_Common",
 ];
 
 const BANNED_PREFIXES: &[&str] = &[

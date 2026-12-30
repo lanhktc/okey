@@ -82,27 +82,18 @@ pub(super) fn button_look(id: FieldId) -> ButtonLook {
     ButtonLook::Action(button_icon(id))
 }
 
-/// Look of value `index` of `count` side by side.
-pub(super) fn value_look(index: usize, count: usize) -> ButtonLook {
-    ButtonLook::Choice {
-        first: index == 0,
-        last: index + 1 == count,
-    }
-}
-
 /// Creates the values of a choice side by side. The arrow keys move between them, so the
 /// group has to end where the next field starts (see `starts_group`).
 #[allow(clippy::cast_sign_loss, reason = "style bits")]
 fn create_values(window: HWND, options: &[String], first_id: usize, theme: &Theme) -> Vec<HWND> {
     let options = options.iter().take(MAX_VALUES);
-    let count = options.len();
     options
         .enumerate()
         .map(|(i, option)| {
             let group = if i == 0 { WS_GROUP } else { 0 };
             let style = WS_TABSTOP | (BS_AUTORADIOBUTTON | BS_PUSHLIKE) as u32 | group;
             let value = create(window, "BUTTON", option, style, first_id + i);
-            theme.dress(value, Look::Button(value_look(i, count)));
+            theme.dress(value, Look::Button(ButtonLook::Choice));
             value
         })
         .collect()

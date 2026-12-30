@@ -113,17 +113,46 @@ fn chuyen_cua_so_bang_alt_tab_thi_widget_khong_dong() {
 fn doi_nhanh_che_do_va_kieu_go_ngay_trong_widget() {
     let mut w = World::new();
     w.open_widget();
-    assert_eq!(w.widget().mode, InputMode::Vietnamese);
-    w.used(WidgetInput::SetMode(InputMode::English));
+    assert_eq!(w.widget().method, Some(InputMethod::Telex));
+    w.used(WidgetInput::TypeVietnamese(InputMethod::Vni));
     w.app.input_events_arrived();
-    assert_eq!(w.input.borrow().modes, [InputMode::English]);
-    assert_eq!(w.widget().mode, InputMode::English);
-    w.used(WidgetInput::SetMethod(InputMethod::Vni));
-    assert_eq!(w.widget().method, InputMethod::Vni);
+    assert_eq!(w.widget().method, Some(InputMethod::Vni));
     assert_eq!(
         w.settings.borrow().stored.input.typing.input_method,
         InputMethod::Vni
     );
+    w.used(WidgetInput::TypeEnglish);
+    w.app.input_events_arrived();
+    assert_eq!(w.input.borrow().modes.last(), Some(&InputMode::English));
+    assert_eq!(w.widget().method, None, "neither of the two is chosen");
+}
+
+#[test]
+fn dang_o_tieng_anh_bam_kieu_go_thi_ve_tieng_viet_chi_mot_lan_bam() {
+    let mut w = World::new();
+    w.open_widget();
+    w.mode(InputMode::English, ModeSource::UserToggle);
+    assert_eq!(w.widget().method, None);
+    w.used(WidgetInput::TypeVietnamese(InputMethod::Vni));
+    w.app.input_events_arrived();
+    assert_eq!(w.input.borrow().modes, [InputMode::Vietnamese]);
+    assert_eq!(w.widget().method, Some(InputMethod::Vni));
+    assert_eq!(
+        w.settings.borrow().stored.input.typing.input_method,
+        InputMethod::Vni
+    );
+}
+
+#[test]
+fn ve_tieng_viet_bang_cach_khac_thi_giu_kieu_go_dang_luu() {
+    let mut w = World::new();
+    w.open_widget();
+    w.mode(InputMode::English, ModeSource::UserToggle);
+    // The tray menu changes it without leaving English mode.
+    w.choose(MenuCommand::SetInputMethod(InputMethod::Vni));
+    assert_eq!(w.widget().method, None);
+    w.mode(InputMode::Vietnamese, ModeSource::Tray);
+    assert_eq!(w.widget().method, Some(InputMethod::Vni));
 }
 
 #[test]
@@ -208,10 +237,9 @@ fn moi_nut_cua_widget_co_nhan_va_phim_truy_cap_rieng_trong_ca_hai_ngon_ngu() {
         w.open_widget();
         let labels = w.widget().labels;
         let all = [
-            labels.vietnamese,
-            labels.english,
             labels.telex,
             labels.vni,
+            labels.english,
             labels.shortcuts,
             labels.settings,
             labels.text_tools,
@@ -255,8 +283,8 @@ fn chan_doan_khong_in_ra_ten_hay_duong_dan_cua_loi_tat() {
     let id = view.shortcuts[0].id;
     let mut printed = format!("{view:?} {:?}", w.launcher.borrow().stored);
     for input in [
-        WidgetInput::SetMode(InputMode::English),
-        WidgetInput::SetMethod(InputMethod::Vni),
+        WidgetInput::TypeVietnamese(InputMethod::Vni),
+        WidgetInput::TypeEnglish,
         WidgetInput::OpenSettings,
         WidgetInput::OpenTextTools,
         WidgetInput::Collapse,

@@ -14,7 +14,7 @@ use crate::application::widget::{
     DroppedItem, PageView, ShortcutView, WidgetInput, WidgetLabels, WidgetView,
 };
 use crate::domain::floating::{ButtonPosition, Screen, button_visible, position_of};
-use crate::domain::launcher::{AppShortcut, ShortcutId};
+use crate::domain::launcher::{AppShortcut, BOARD_CAPACITY, ShortcutId};
 use crate::domain::settings::SettingChange;
 use crate::domain::shortcut::{
     DropRejection, ShortcutHealth, ShortcutLabel, TargetKind, classify_address, classify_path,
@@ -172,10 +172,14 @@ impl ShellApp {
             page: widget.page.as_ref().map(|p| match p {
                 Page::Dates(dates) => PageView::Dates(dates.view(language)),
                 Page::Month(month) => PageView::Month(month.view(language)),
-                Page::Timer(form) => PageView::Timer(form.view(self.countdown.as_ref(), language)),
+                Page::Timer(form) => {
+                    let countdown = self.countdown.as_ref();
+                    PageView::Timer(form.view(countdown, &self.stopwatches, language))
+                }
             }),
-            mode: self.tray.mode(),
-            method: self.settings.input.typing.input_method,
+            method: (self.tray.mode() == InputMode::Vietnamese)
+                .then_some(self.settings.input.typing.input_method),
+            can_add: shortcuts.len() < BOARD_CAPACITY,
             hint: shortcuts
                 .is_empty()
                 .then(|| text::text(TextKey::WidgetEmpty, language)),
@@ -197,6 +201,7 @@ impl ShellApp {
             caption: text::shortcut_caption(s.label.as_str(), health, self.language()),
             kind: s.target.kind(),
             icon: s.icon.clone(),
+            mark: s.target.site_mark(),
             health,
         }
     }
@@ -220,14 +225,19 @@ impl ShellApp {
             return;
         }
         match input {
-            WidgetInput::SetMode(mode) => self.set_mode(mode),
-            WidgetInput::SetMethod(v) => self.change(SettingChange::InputMethod(v)),
+            WidgetInput::TypeVietnamese(method) => {
+                self.change(SettingChange::InputMethod(method));
+                // WHY even when Vietnamese is shown: a change to English may still be on its way.
+                self.set_mode(InputMode::Vietnamese);
+            }
+            WidgetInput::TypeEnglish => self.set_mode(InputMode::English),
             WidgetInput::OpenSettings => self.open_settings(),
             WidgetInput::OpenTextTools => self.effects.push(Effect::OpenTextTools),
             WidgetInput::OpenHomePage => self.open_home_page(),
             WidgetInput::Collapse => self.widget = None,
             WidgetInput::Open(id) => self.open_shortcut(id, UserClick(())),
             WidgetInput::Rename(..) => {}
+            WidgetInput::AddShortcut => self.pick_shortcuts(),
             WidgetInput::Dates(input) => self.dates_used(input),
             WidgetInput::Month(input) => self.month_used(&input),
             WidgetInput::Timer(input) => self.timer_used(input),
@@ -357,6 +367,32 @@ impl ShellApp {
         }
     }
 
+    /// Result of [`Effect::PickShortcuts`].
+    pub fn shortcuts_picked(&mut self, result: Result<Vec<DroppedItem>, OpenFailure>) {
+        self.picking = false;
+        match result {
+            // The same way as dropped items, and the same rules.
+            Ok(items) => self.items_dropped(items),
+            Err(OpenFailure::Cancelled) => {}
+            Err(_) => self.say_key(TextKey::ShortcutsNotPicked),
+        }
+    }
+
+    /// Lets the user choose shortcuts, one dialog at a time.
+    fn pick_shortcuts(&mut self) {
+        if self.parts.system.elevated {
+            // WHY: a program started from the dialog would run as administrator too.
+            self.say_key(TextKey::ExportElevated);
+        } else if !std::mem::replace(&mut self.picking, true) {
+            self.effects.push(Effect::PickShortcuts);
+        }
+    }
+
+    fn say_key(&mut self, key: TextKey) {
+        let message = text::text(key, self.language()).to_owned();
+        self.say(Some(message));
+    }
+
     fn add_dropped(&mut self, item: DroppedItem) -> Result<ShortcutId, DropRejection> {
         match item {
             DroppedItem::Path {
@@ -369,7 +405,7 @@ impl ShellApp {
             }
             DroppedItem::Address { url, title } => {
                 let target = classify_address(&url)?;
-                let label = title.as_deref().and_then(ShortcutLabel::new);
+                let label = title.as_deref().and_then(|t| target.page_label(t));
                 self.board.add(target, label, None)
             }
             DroppedItem::Unreadable => Err(DropRejection::Unreadable),

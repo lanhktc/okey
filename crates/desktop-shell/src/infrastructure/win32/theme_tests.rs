@@ -42,16 +42,6 @@ fn painted(look: ButtonLook, state: ButtonState) -> Picture {
     })
 }
 
-const FIRST: ButtonLook = ButtonLook::Choice {
-    first: true,
-    last: false,
-};
-
-const LAST: ButtonLook = ButtonLook::Choice {
-    first: false,
-    last: true,
-};
-
 fn on() -> ButtonState {
     ButtonState {
         on: true,
@@ -65,20 +55,19 @@ fn what_is_chosen_is_filled_and_surfaces_have_shadows() {
         return;
     }
     let c = colors();
-    for look in [FIRST, LAST] {
+    for look in [ButtonLook::Choice, ButtonLook::Mode] {
         let chosen = painted(look, on());
         assert!(chosen.share(MIDDLE, c.accent) > 60);
-        // The ground below the values shows where nothing is chosen.
         let other = painted(look, ButtonState::default());
-        assert!(other.share(MIDDLE, c.track) > 60);
+        assert!(other.share(MIDDLE, c.paper) > 60);
         // Something is written in both.
-        assert!(chosen.share(MIDDLE, c.accent) < 95 && other.share(MIDDLE, c.track) < 95);
+        assert!(chosen.share(MIDDLE, c.accent) < 95 && other.share(MIDDLE, c.paper) < 95);
     }
     let pressed = ButtonState {
         pressed: true,
         ..on()
     };
-    assert!(painted(FIRST, pressed).share(MIDDLE, c.deep) > 60);
+    assert!(painted(ButtonLook::Choice, pressed).share(MIDDLE, c.deep) > 60);
     let hot = ButtonState {
         hot: true,
         ..ButtonState::default()
@@ -111,7 +100,47 @@ fn what_is_chosen_is_filled_and_surfaces_have_shadows() {
         disabled: true,
         ..on()
     };
-    assert!(painted(FIRST, both).share(MIDDLE, c.off) > 60);
+    assert!(painted(ButtonLook::Choice, both).share(MIDDLE, c.off) > 60);
+}
+
+#[test]
+fn the_lunar_date_of_the_chosen_day_is_bold() {
+    if is_high_contrast() {
+        return;
+    }
+    let day = DayView {
+        solar: 8,
+        lunar: "30".to_owned(),
+        name: String::new(),
+        in_month: true,
+        is_today: false,
+        is_sunday: false,
+        is_marked: false,
+    };
+    let whole = RECT {
+        left: 0,
+        top: 0,
+        right: 56,
+        bottom: 34,
+    };
+    // How much ink its letters take, whatever the colors are.
+    let ink = |state, letters: COLORREF, ground: COLORREF| {
+        let fonts = Fonts::new(96);
+        let picture = drawn(whole.right, whole.bottom, |dc| {
+            draw_day(dc, whole, (&day, state), fonts.bold.handle(), &fonts);
+        });
+        let green = |color: u32| f64::from((color >> 8) & 0xFF);
+        let part = |x, y| (green(picture.at(x, y)) - green(ground)).abs();
+        let all: f64 = (31..50)
+            .flat_map(|x| (8..28).map(move |y| (x, y)))
+            .map(|(x, y)| part(x, y))
+            .sum();
+        all / (green(letters) - green(ground)).abs()
+    };
+    let c = colors();
+    let chosen = ink(on(), c.on_accent, c.accent);
+    let other = ink(ButtonState::default(), c.quiet, c.paper);
+    assert!(chosen > 1.3 * other, "{chosen} and {other}");
 }
 
 #[test]
@@ -131,13 +160,17 @@ fn the_keyboard_and_the_corners_are_visible() {
         focus: true,
         ..on()
     };
-    assert_eq!(painted(FIRST, focus).at(30, 5), c.on_accent);
-    assert_eq!(painted(FIRST, on()).at(30, 5), c.accent);
-    // Round on the left, straight where the next value follows.
-    let picture = painted(FIRST, on());
-    assert_ne!(picture.at(2, 1), c.track);
-    assert_eq!(picture.at(WHOLE.right - 1, 1), c.track);
-    assert_eq!(picture.at(60, 0), c.face, "clear of the control above");
+    assert_eq!(painted(ButtonLook::Choice, focus).at(30, 3), c.on_accent);
+    assert_eq!(painted(ButtonLook::Choice, on()).at(30, 3), c.accent);
+    // Round at both ends, with the ground beside it: the next value is another block.
+    let picture = painted(ButtonLook::Choice, on());
+    assert_ne!(picture.at(2, 1), c.accent);
+    assert_ne!(picture.at(WHOLE.right - 3, 1), c.accent);
+    let above = picture.at(60, 0) & 0xFF;
+    assert!(
+        above.abs_diff(c.face & 0xFF) < 8,
+        "only a trace of its shadow"
+    );
 }
 
 #[test]
@@ -253,12 +286,15 @@ fn a_theme_is_forgotten_with_its_window() {
     let window = std::ptr::without_provenance_mut(0x10);
     let control = std::ptr::without_provenance_mut(0x20);
     let theme = Theme::new(window, 96);
-    assert!(theme.dress(control, Look::Button(FIRST)));
-    assert!(!theme.dress(control, Look::Button(FIRST)), "nothing new");
+    assert!(theme.dress(control, Look::Button(ButtonLook::Choice)));
+    assert!(
+        !theme.dress(control, Look::Button(ButtonLook::Choice)),
+        "nothing new"
+    );
     assert!(dressed(window, control).is_some());
     theme.undress(control);
     assert!(dressed(window, control).is_none());
-    theme.dress(control, Look::Button(FIRST));
+    theme.dress(control, Look::Button(ButtonLook::Choice));
     drop(theme);
     assert!(dressed(window, control).is_none());
     assert!(!draws_ground(window, 0), "Windows does it");

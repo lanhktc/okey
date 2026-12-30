@@ -229,6 +229,23 @@ fn web_host(address: &str) -> Option<&str> {
     known.then_some(host)
 }
 
+/// A page title without the number of news before it, as in "(3) Facebook". Longer numbers
+/// belong to the name: "(500) Days of Summer".
+fn without_count(title: &str) -> &str {
+    let count = title.strip_prefix('(').and_then(|t| t.split_once(')'));
+    let Some((count, rest)) = count else {
+        return title;
+    };
+    let digits = count.strip_suffix('+').unwrap_or(count);
+    let is_count = matches!(digits.len(), 1..=2) && digits.bytes().all(|b| b.is_ascii_digit());
+    let rest = rest.trim_start();
+    if is_count && !rest.is_empty() {
+        rest
+    } else {
+        title
+    }
+}
+
 /// Whether dropped text looks like a web address at all (any other text is not a shortcut).
 pub fn looks_like_address(text: &str) -> bool {
     web_host(text.trim()).is_some()
@@ -283,6 +300,38 @@ impl ShortcutTarget {
         self.kind != TargetKind::WebUrl && is_unc(&self.location)
     }
 
+    /// Name from the title of the page a browser sent along; `None` when it says nothing.
+    pub fn page_label(&self, title: &str) -> Option<ShortcutLabel> {
+        let title = without_count(title.trim());
+        let label = ShortcutLabel::new(title)?;
+        // Without a title of its own a page has its address as title, often without `https://`.
+        let bare = |text: &str| {
+            let rest = text.split_once("://").map_or(text, |(_, rest)| rest);
+            rest.trim_end_matches('/').to_lowercase()
+        };
+        // The whole title: a label is shorter than a long address.
+        let is_address = looks_like_address(title) || bare(title) == bare(&self.location);
+        (!is_address).then_some(label)
+    }
+
+    /// The picture of a web shortcut.
+    pub fn site_mark(&self) -> Option<SiteMark> {
+        let host = web_host(&self.location).filter(|_| self.kind == TargetKind::WebUrl)?;
+        let host = host.to_lowercase();
+        let host = host.split(':').next().unwrap_or_default();
+        let host = host.strip_prefix("www.").unwrap_or(host);
+        let letter = host.chars().find(|c| c.is_alphanumeric()).unwrap_or('?');
+        // FNV-1a: the same color after every start, unlike the hashes of the standard library.
+        let hash = host.bytes().fold(0x811C_9DC5_u32, |hash, byte| {
+            (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193)
+        });
+        let tone = (hash ^ (hash >> 16)) % u32::from(SITE_TONES);
+        Some(SiteMark {
+            letter: letter.to_uppercase().next().unwrap_or(letter),
+            tone: u8::try_from(tone).unwrap_or(0),
+        })
+    }
+
     /// Name shown until the user picks another one: file name without extension, or host.
     pub fn default_label(&self) -> ShortcutLabel {
         let name = match self.kind {
@@ -300,6 +349,19 @@ impl ShortcutTarget {
         ShortcutLabel::new(name).unwrap_or_else(|| ShortcutLabel(String::from("?")))
     }
 }
+
+/// The picture of a web shortcut: a letter on a color. Both follow from the host, so nothing is
+/// asked for on the network and nothing is stored.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct SiteMark {
+    /// First letter or digit of the host, as a capital.
+    pub letter: char,
+    /// Which color, below [`SITE_TONES`].
+    pub tone: u8,
+}
+
+/// Number of colors of a [`SiteMark`].
+pub const SITE_TONES: u8 = 8;
 
 /// Name of a shortcut: not empty, at most [`MAX_LABEL`] characters, nothing invisible.
 #[derive(Clone, PartialEq, Eq)]

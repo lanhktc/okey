@@ -1,6 +1,6 @@
 //! Keys of the widget: what it does with them before the standard controls see them.
 
-use windows_sys::Win32::Foundation::HWND;
+use windows_sys::Win32::Foundation::{HWND, POINT};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     GetFocus, VK_ESCAPE, VK_LEFT, VK_RETURN, VK_RIGHT,
 };
@@ -83,7 +83,16 @@ impl WidgetKeys {
         }
         if is_here && self.page && message.message == WM_KEYDOWN {
             let key = u16::try_from(message.wParam).unwrap_or(0);
-            if host::with_widget(|w| w.page_key(key)) == Some(true) {
+            let repeated = message.lParam & (1 << 30) != 0;
+            if host::with_widget(|w| w.page_key(key, repeated)) == Some(true) {
+                return true;
+            }
+        }
+        let is_press = matches!(message.message, WM_LBUTTONDOWN | WM_LBUTTONDBLCLK);
+        if is_here && self.page && is_press {
+            let (x, y) = host::point(message.lParam.cast_unsigned());
+            let point = POINT { x, y };
+            if host::with_widget(|w| w.page_press(message.hwnd, point)) == Some(true) {
                 return true;
             }
         }

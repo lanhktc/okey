@@ -17,6 +17,7 @@ pub mod settings_form;
 pub mod settings_service;
 pub mod sheet;
 pub mod shell;
+pub mod stopwatch;
 pub mod text;
 pub mod text_tools;
 pub mod update_text;

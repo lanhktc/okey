@@ -1,12 +1,14 @@
 //! Where the fields of the settings window go: below each other, or beside the previous one.
 
 use super::controls::{Area, place};
-use super::fields::{FieldControl, button_look, value_look};
+use super::fields::{FieldControl, button_look};
 use super::theme::{ButtonLook, FieldLook, Inside, Theme};
 use crate::application::settings_form::{Control, Field, FieldId};
 
 // Lengths at 96 DPI.
 const GAP: i32 = 8;
+/// Between the values of a choice.
+const BETWEEN_VALUES: i32 = 6;
 const LINE: i32 = 24;
 /// Name above the values of a choice.
 const NAME: i32 = 18;
@@ -52,22 +54,21 @@ pub(super) fn place_field(theme: &Theme, control: &FieldControl, field: &Field, 
     let text_top = row.top + s(4);
     let used = match &field.control {
         Control::Choice { label, options, .. } if field.shows_all_options() => {
-            let mut x = row.x;
-            for (i, (value, option)) in control.values().zip(options).enumerate() {
-                let look = value_look(i, options.len());
-                let width = theme.width(option, look);
-                let area = at(x, row.top + s(NAME), width, s(BUTTON));
-                theme.place_button(value, area, look);
-                x += width;
+            let (mut x, mut end) = (row.x, row.x);
+            for (value, option) in control.values().zip(options) {
+                let width = theme.width(option, ButtonLook::Choice);
+                theme.place_button(value, at(x, row.top + s(NAME), width, s(BUTTON)));
+                end = x + width;
+                x = end + s(BETWEEN_VALUES);
             }
             if let Some(l) = control.label {
                 place(l, at(row.x, row.top, text(label) + s(6), s(NAME - 1)));
             }
             if let Some(group) = control.group {
-                let area = at(row.x, row.top, x - row.x, s(NAME + BUTTON));
-                theme.place_board(group, area);
+                let area = at(row.x, row.top, end - row.x, s(NAME + BUTTON));
+                theme.place_button(group, area);
             }
-            (x - row.x, s(NAME + BUTTON))
+            (end - row.x, s(NAME + BUTTON))
         }
         Control::Choice { label, .. } => {
             let label_width = if field.inline {
@@ -99,7 +100,7 @@ pub(super) fn place_field(theme: &Theme, control: &FieldControl, field: &Field, 
             let look = button_look(field.id);
             let needed = theme.width(label, look);
             let area = at(row.x, row.top - row.raise, needed, s(BUTTON));
-            theme.place_button(control.main, area, look);
+            theme.place_button(control.main, area);
             (needed, s(BUTTON) - row.raise)
         }
         Control::Edit { label, .. } => {

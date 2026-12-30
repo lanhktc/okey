@@ -41,6 +41,7 @@ fn a_helper_that_cannot_start_is_a_failure_and_tests_are_no_helper() {
     let nowhere = Path::new(r"C:\okey-test-khong-ton-tai\okey.exe");
     assert_eq!(open_with(nowhere, &target), Err(OpenFailure::Other));
     assert_eq!(start_text_tools(nowhere), Err(OpenFailure::Other));
+    assert_eq!(pick_shortcuts_with(nowhere), Err(OpenFailure::Other));
     assert_eq!(helper(), None);
     assert_eq!(ask_for_pictures(nowhere, &[], Duration::ZERO), None);
 }
@@ -53,6 +54,16 @@ fn a_helper_that_answers_something_unknown_is_a_failure() {
     assert_eq!(open_with(&program, &target), Err(OpenFailure::Other));
     // Not waited for: what becomes of it is not known here.
     assert_eq!(start_text_tools(&program), Ok(()));
+}
+
+#[test]
+fn the_paths_another_process_answers_with_are_limited() {
+    let paths = |bytes: &[u8]| decode_paths(bytes);
+    assert_eq!(paths(b"C:\\a.lnk\nC:\\b.exe"), [r"C:\a.lnk", r"C:\b.exe"]);
+    assert_eq!(paths(b"\n\nC:\\a.lnk\n"), [r"C:\a.lnk"]);
+    assert!(paths(b"").is_empty() && paths(b"\xFF\xFE").is_empty());
+    let many = "C:\\a.lnk\n".repeat(5_000);
+    assert_eq!(paths(many.as_bytes()).len(), MAX_PICKED);
 }
 
 /// A folder of this run with a script beside everything; the script would leave a trace.

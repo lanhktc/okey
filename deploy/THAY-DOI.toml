@@ -1,31 +1,29 @@
-# Phiên bản: 0.1.0
+# Phiên bản: 0.2.0
 # Người dùng đọc phần này trước khi bấm Cập nhật. Sửa cho mỗi bản, cả hai ngôn ngữ, rồi sửa dòng đầu.
 # Mục [privacy] luôn phải có; không có gì đổi thì ghi "Không có thay đổi" / "Nothing changed".
 
 [changes]
 vi = """
-- Cửa sổ Chuyển mã văn bản: đổi giữa Unicode, TCVN3 và VNI Windows, bỏ dấu, đổi CHỮ HOA và chữ thường. Mở từ menu ở khay hoặc widget.
-- Đầu widget có giờ, thứ, ngày dương và ngày âm Việt Nam. Bấm vào đó để xem lịch tháng có cả ngày âm; bấm Đổi ngày để đổi ngày dương sang ngày âm và ngược lại, từ 1968 tới 2100. Tắt được trong Cài đặt, trang Nút nổi và widget.
-- Hẹn giờ: bấm vào giờ ở đầu widget, chọn 5, 15, 25 phút hoặc tự nhập. Hết giờ thì có thông báo, tiếng và thẻ "Hết giờ" ở nút nổi.
-- Giao diện gọn hơn, bo góc, có bóng nhẹ. Số phiên bản hiện ngay trên widget, Cài đặt và cửa sổ Chuyển mã; bấm số phiên bản ở widget để mở trang GitHub của OKey.
+- Widget chọn cách gõ bằng một lần bấm: Việt · Telex, Việt · VNI hoặc Tiếng Anh.
+- Bấm giờ ngay trong widget: bấm vào giờ, chọn Bấm giờ. Đo được tới 5 việc cùng lúc, vẫn tính khi widget thu gọn.
+- Ô dấu + ở cuối vùng lối tắt để chọn ứng dụng hoặc tài liệu trên máy, không cần kéo thả.
+- Lối tắt trang web có hình riêng: chữ cái đầu của địa chỉ trên nền màu. Kéo biểu tượng ở đầu thanh địa chỉ của trình duyệt vào widget thì lối tắt lấy luôn tên trang.
+- Lịch tháng hiện ngày dương và ngày âm đang chọn thành hai ô riêng, dễ đọc hơn.
+- Các nút lựa chọn tách rời nhau, nút đang chọn có dấu tích; con trỏ thành hình bàn tay ở chỗ bấm được.
 """
 en = """
-- A window that converts text between Unicode, TCVN3 and VNI Windows, removes marks, and changes to capitals or small letters. Open it from the menu of the icon or from the widget.
-- The top of the widget shows the time, the date and the lunar date of Vietnam. Click it for the calendar of the month with lunar dates; "Convert a date" turns dates to lunar dates and back, from 1968 to 2100. It can be switched off in the settings, page Button and widget.
-- A timer: click the time at the top of the widget and choose 5, 15 or 25 minutes, or type a number. At the end there is a notification, a sound and a label at the floating button.
-- A more compact look with round corners and soft shadows. The version is shown on the widget, in the settings and in the window that converts text; click it on the widget to open the page of OKey on GitHub.
+- The widget chooses how to type with one click: Viet · Telex, Viet · VNI or English.
+- A stopwatch in the widget: click the time and choose Stopwatch. It times up to 5 things at once and goes on while the widget is collapsed.
+- A place with a + after the shortcuts chooses applications or documents on this computer, without dragging.
+- Shortcuts to web pages have a picture of their own: the first letter of the address on a color. Drag the icon at the start of the address bar of the browser into the widget, and the shortcut takes the name of the page.
+- The calendar of the month shows the chosen solar and lunar dates in two blocks, easier to read.
+- Choices are separate buttons, the chosen one has a check mark; the mouse becomes a hand on what can be clicked.
 """
 
 [privacy]
 vi = """
-- Quyền "Tự kiểm tra cập nhật" mặc định tắt.
-- OKey có thể kết nối tới github.com và các máy chủ thuộc githubusercontent.com để tìm và tải bản mới. Phần kết nối nằm trong chương trình riêng okey-net.exe.
-- Khi bị lỗi và dừng, OKey ghi vài dòng vào crash.txt trên máy bạn, không có phím gõ hay tên bạn. Khi mở lại, OKey cho bạn xem toàn bộ để lưu ra file hoặc bỏ; OKey không gửi đi đâu.
-- Cửa sổ Chuyển mã chỉ đọc clipboard khi bạn dán và chỉ ghi khi bạn chép. Văn bản trong đó không được lưu và không gửi đi đâu.
+- Khi bạn kéo một trang web vào widget, OKey đọc thêm tên trang do trình duyệt gửi kèm để đặt tên lối tắt. Tên chỉ lưu trên máy bạn. Hình của lối tắt do OKey tự vẽ, không tải từ mạng.
 """
 en = """
-- The permission "Update checks" is off by default.
-- OKey can connect to github.com and hosts below githubusercontent.com to find and download new versions. The part that connects is a program of its own, okey-net.exe.
-- When it fails and stops, OKey writes a few lines to crash.txt on your computer, without anything you typed and without your name. When started again it shows you all of it, to save to a file or discard; OKey sends it nowhere.
-- The window that converts text reads the clipboard only when you paste and writes to it only when you copy. The text in it is not stored and sent nowhere.
+- When you drag a web page into the widget, OKey also reads the name of the page that the browser sends along, to name the shortcut. The name is stored only on your computer. OKey draws the picture of the shortcut itself and downloads nothing for it.
 """

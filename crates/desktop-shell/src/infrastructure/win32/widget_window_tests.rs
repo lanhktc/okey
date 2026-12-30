@@ -36,9 +36,9 @@ fn the_frame_of_windows_is_there_exactly_when_the_corners_are_not_round() {
         clock: None,
         timer: None,
         page: None,
-        mode: InputMode::Vietnamese,
-        method: InputMethod::Vni,
+        method: Some(InputMethod::Vni),
         shortcuts: Vec::new(),
+        can_add: true,
         hint: None,
         message: None,
     };
@@ -88,6 +88,7 @@ fn dates_fit(widget: &WidgetWindow, language: UiLanguage, dpi: u32) {
             None,
             Some(face("59:59", false)),
             Some(face("9:59:59", false)),
+            Some(face("99:59:59", false)),
             Some(face(labels.time_up, true)),
         ];
         for timer in timers {
@@ -123,9 +124,9 @@ fn nothing_overlaps_or_leaves_the_widget_in_both_languages_and_at_every_scale() 
                 clock: has_clock.then_some(language),
                 timer: has_timer.then_some(TimerBadge::Idle),
                 page: None,
-                mode: InputMode::Vietnamese,
-                method: InputMethod::Vni,
+                method: Some(InputMethod::Vni),
                 shortcuts: Vec::<ShortcutView>::new(),
+                can_add: true,
                 hint: Some(text(TextKey::WidgetEmpty, language)),
                 message: has_message.then(|| "x".repeat(80)),
             };
@@ -137,12 +138,17 @@ fn nothing_overlaps_or_leaves_the_widget_in_both_languages_and_at_every_scale() 
                 let mut client = RECT::default();
                 // SAFETY: `client` is valid for writes.
                 unsafe { GetClientRect(widget.window, &mut client) };
+                for (i, (choice, _)) in widget.choices.iter().enumerate() {
+                    let needed = widget.theme.width(&text_of(*choice), ButtonLook::Mode);
+                    let room = area_in(widget.window, *choice);
+                    let room = room.right - room.left;
+                    assert!(room >= needed, "{i} is cut at {dpi} dpi, {language:?}");
+                }
                 let controls = [
                     widget.clock.handle(),
-                    widget.modes[0].0,
-                    widget.modes[1].0,
-                    widget.methods[0].0,
-                    widget.methods[1].0,
+                    widget.choices[0].0,
+                    widget.choices[1].0,
+                    widget.choices[2].0,
                     widget.board.grid.handle(),
                     widget.message,
                     widget.settings,

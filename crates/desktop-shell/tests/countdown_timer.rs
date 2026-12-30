@@ -5,7 +5,9 @@ mod common;
 
 use common::*;
 use desktop_shell::application::clock::ClockTime;
-use desktop_shell::application::countdown::{Now, TimerBadge, TimerInput, TimerState, TimerView};
+use desktop_shell::application::countdown::{
+    Now, TimerBadge, TimerInput, TimerPart, TimerState, TimerView,
+};
 use desktop_shell::application::menu::MenuCommand;
 use desktop_shell::application::settings_form::FieldId;
 use desktop_shell::application::shell::{Effect, Question};
@@ -330,4 +332,16 @@ fn bam_vao_gio_lan_nua_thi_dong_trang() {
     w.ask(TimerInput::Open);
     w.ask(TimerInput::Close);
     assert_eq!(w.widget().page, None);
+}
+
+#[test]
+fn trang_hen_gio_chon_duoc_dem_nguoc_hoac_bam_gio() {
+    let mut w = opened();
+    assert_eq!(w.timer().part, TimerPart::Countdown);
+    w.ask(TimerInput::Start(25, after(0)));
+    w.ask(TimerInput::Choose(TimerPart::Stopwatch));
+    assert_eq!(w.timer().part, TimerPart::Stopwatch);
+    assert_eq!(w.left(&after(MINUTE)).0, "24:00", "it goes on");
+    w.ask(TimerInput::Choose(TimerPart::Countdown));
+    assert_eq!(w.timer().part, TimerPart::Countdown);
 }

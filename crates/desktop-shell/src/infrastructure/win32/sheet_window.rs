@@ -17,7 +17,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     PostMessageW, RegisterClassExW, SW_RESTORE, SW_SHOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
     SWP_SHOWWINDOW, SetForegroundWindow, SetWindowPos, ShowWindow, WM_ACTIVATE, WM_APP, WM_CLOSE,
     WM_COMMAND, WM_CTLCOLORSTATIC, WM_DPICHANGED, WM_ERASEBKGND, WM_LBUTTONDOWN, WM_NOTIFY,
-    WM_SETFOCUS, WNDCLASSEXW, WS_CAPTION, WS_MINIMIZEBOX, WS_SYSMENU, WS_TABSTOP, WS_VSCROLL,
+    WM_SETCURSOR, WM_SETFOCUS, WNDCLASSEXW, WS_CAPTION, WS_MINIMIZEBOX, WS_SYSMENU, WS_TABSTOP,
+    WS_VSCROLL,
 };
 
 use super::controls::{
@@ -379,7 +380,7 @@ impl SheetWindow {
                 width,
                 height,
             };
-            self.theme.place_button(*window, area, BUTTON);
+            self.theme.place_button(*window, area);
             x += width + s(GAP);
         }
     }
@@ -458,6 +459,7 @@ unsafe extern "system" fn window_proc(
         WM_CTLCOLORSTATIC => theme::colors_text(window, wparam, lparam)
             // SAFETY: default handling with the arguments received.
             .unwrap_or_else(|| unsafe { DefWindowProcW(window, message, wparam, lparam) }),
+        WM_SETCURSOR if theme::sets_cursor(window, wparam) => 1,
         WM_NOTIFY => theme::paints(window, lparam).unwrap_or(0),
         WM_COMMAND => {
             // Only presses (notification 0) mean something.

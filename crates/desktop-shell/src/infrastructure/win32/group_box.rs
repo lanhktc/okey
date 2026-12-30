@@ -11,9 +11,10 @@ use std::ptr::null;
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    BS_GROUPBOX, CS_PARENTDC, CallWindowProcW, DefWindowProcW, GetClassInfoExW, RegisterClassExW,
-    WM_CREATE, WM_DESTROY, WM_ERASEBKGND, WM_GETDLGCODE, WM_GETOBJECT, WM_NCCREATE, WM_NCDESTROY,
-    WM_NCHITTEST, WNDCLASSEXW, WNDPROC, WS_GROUP,
+    BS_GROUPBOX, CS_PARENTDC, CallWindowProcW, DefWindowProcW, GWL_EXSTYLE, GetClassInfoExW,
+    RegisterClassExW, SetWindowLongPtrW, WM_CREATE, WM_DESTROY, WM_ERASEBKGND, WM_GETDLGCODE,
+    WM_GETOBJECT, WM_NCCREATE, WM_NCDESTROY, WM_NCHITTEST, WNDCLASSEXW, WNDPROC, WS_EX_TRANSPARENT,
+    WS_GROUP,
 };
 
 use super::controls::{create, set_text};
@@ -55,7 +56,12 @@ pub(super) fn create_group(window: HWND, label: &str) -> HWND {
     register_class();
     #[allow(clippy::cast_sign_loss, reason = "style bits")]
     let style = BS_GROUPBOX as u32 | WS_GROUP;
-    create(window, CLASS, &plain(label), style, 0)
+    let group = create(window, CLASS, &plain(label), style, 0);
+    // WHY: a window that leaves out its controls when it draws its ground would leave out what
+    // the group covers between the values too, and nobody would draw that.
+    // SAFETY: valid control of this thread; only its style changes.
+    unsafe { SetWindowLongPtrW(group, GWL_EXSTYLE, WS_EX_TRANSPARENT as isize) };
+    group
 }
 
 /// Changes the name of a group. The access key stays with the label.

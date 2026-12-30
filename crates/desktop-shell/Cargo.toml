@@ -55,7 +55,7 @@ windows-sys = { workspace = true, features = [
     "Win32_UI_Shell",                       # Shell_NotifyIconW, SHGetKnownFolderPath
     "Win32_UI_WindowsAndMessaging",         # cửa sổ, menu, thông điệp, timer
 ] }
-# Chỉ cho COM: nhận kéo-thả OLE khi widget được ghim, đọc file .lnk một lần lúc thả.
+# Chỉ cho COM: nhận kéo-thả OLE khi widget mở, đọc file .lnk một lần lúc thả, hộp chọn lối tắt.
 windows = { workspace = true, features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",                   # kiểu trong STGMEDIUM
@@ -65,6 +65,7 @@ windows = { workspace = true, features = [
     "Win32_System_Ole",
     "Win32_System_SystemServices",
     "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",                # COMDLG_FILTERSPEC: hộp chọn lối tắt
 ] }
 windows-core.workspace = true
 
