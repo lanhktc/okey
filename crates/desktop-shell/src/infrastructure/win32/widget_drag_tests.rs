@@ -444,3 +444,59 @@ fn the_widget_shows_what_is_chosen_and_nothing_jumps_when_a_shortcut_is_picked_u
     picture_of(widget).keep("widget-5-keo-tu-ngoai");
     test_api::finish();
 }
+
+/// Whether a window, or a control in it, waits to be drawn.
+fn waits_to_be_drawn(window: HWND) -> bool {
+    use windows_sys::Win32::Graphics::Gdi::GetUpdateRect;
+    unsafe extern "system" fn add(child: HWND, list: isize) -> i32 {
+        // SAFETY: `list` is the vector passed below.
+        unsafe { (*(list as *mut Vec<HWND>)).push(child) };
+        1
+    }
+    let mut all = vec![window];
+    // SAFETY: the vector outlives the calls; without a rectangle only the answer counts.
+    unsafe {
+        EnumChildWindows(window, Some(add), (&raw mut all) as isize);
+        all.iter().any(|w| GetUpdateRect(*w, null_mut(), 0) != 0)
+    }
+}
+
+/// The user saw the whole widget disappear and come back control by control after every drop.
+#[test]
+fn only_the_board_is_drawn_when_a_shortcut_has_arrived() {
+    use crate::infrastructure::win32::test_picture::{
+        on_the_screen, use_current_controls, while_shown,
+    };
+    use windows_sys::Win32::Graphics::Gdi::{
+        InvalidateRect, RDW_ALLCHILDREN, RDW_ERASE, RDW_INVALIDATE, RDW_UPDATENOW, RedrawWindow,
+    };
+    use_current_controls();
+    let r = running("OkeyHostTest52");
+    let widget = open_widget(&r);
+    drop_programs(&["a", "b", "c", "d"]);
+    // Picked up while hidden: no picture appears at the mouse of the person at this computer.
+    start_drag(widget, 0);
+    with_widget(|w| w.hold_in_the_middle());
+    while_shown(widget, || {
+        pump();
+        let held = on_the_screen(widget);
+        with_widget(|w| w.drag_ends(w.center_of(2).unwrap()));
+        pump();
+        assert!(!rests(), "on its way");
+        let button = item(widget, SETTINGS);
+        // SAFETY: valid control; all of it is drawn again.
+        unsafe { InvalidateRect(button, std::ptr::null(), 1) };
+        with_widget(WidgetWindow::finish_moving);
+        assert!(rests());
+        assert!(!waits_to_be_drawn(widget), "nothing is drawn once more");
+        let seen = on_the_screen(widget);
+        seen.keep("widget-21-vua-tha");
+        assert!(seen != held, "the shortcut is in its place");
+        let everything = RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW;
+        // SAFETY: valid window of this thread.
+        unsafe { RedrawWindow(widget, std::ptr::null(), null_mut(), everything) };
+        assert!(seen == on_the_screen(widget), "and nothing old is left");
+    });
+    assert_eq!(grid_names(&r).len(), 4);
+    test_api::finish();
+}

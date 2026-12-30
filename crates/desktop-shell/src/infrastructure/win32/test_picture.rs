@@ -211,6 +211,22 @@ pub(super) fn while_shown(window: HWND, f: impl FnOnce()) {
     }
 }
 
+/// What is on the screen of a window now, without drawing any of it again; see [`while_shown`].
+pub(super) fn on_the_screen(window: HWND) -> Picture {
+    let mut client = RECT::default();
+    // SAFETY: `client` is valid for writes.
+    unsafe { GetClientRect(window, &mut client) };
+    let (width, height) = (client.right, client.bottom);
+    drawn(width, height, |dc| {
+        // SAFETY: valid window; its device context is given back.
+        unsafe {
+            let from = GetDC(window);
+            assert_ne!(BitBlt(dc, 0, 0, width, height, from, 0, 0, SRCCOPY), 0);
+            ReleaseDC(window, from);
+        }
+    })
+}
+
 impl Picture {
     /// Color of a pixel.
     pub(super) fn at(&self, x: i32, y: i32) -> COLORREF {

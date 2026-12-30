@@ -11,7 +11,8 @@ use windows_sys::Win32::Graphics::Gdi::{
     CreateFontIndirectW, DT_CALCRECT, DT_NOPREFIX, DT_SINGLELINE, DT_WORDBREAK, DeleteObject,
     DrawTextW, GetDC, GetMonitorInfoW, GetTextFaceW, HDC, HFONT, LOGFONTW,
     MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint, RDW_ALLCHILDREN, RDW_ERASE,
-    RDW_INVALIDATE, RedrawWindow, ReleaseDC, SelectObject,
+    RDW_INVALIDATE, RDW_NOERASE, RDW_NOFRAME, RDW_UPDATENOW, RDW_VALIDATE, RedrawWindow, ReleaseDC,
+    SelectObject,
 };
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::Controls::{BST_CHECKED, BST_UNCHECKED};
@@ -116,14 +117,21 @@ pub(super) fn all_at_once(window: HWND, change: impl FnOnce()) {
 }
 
 /// Whether Windows draws a window with everything in it into memory first, and shows only the
-/// result.
+/// result. What is on the screen stays there: only what waits to be drawn is drawn.
+///
+/// WHY: switching it on makes Windows draw the whole window again: the user would see everything
+/// disappear and come back control by control.
 pub(super) fn draw_as_a_whole(window: HWND, on: bool) {
     let bit = WS_EX_COMPOSITED as isize;
+    let waiting = RDW_UPDATENOW | RDW_ALLCHILDREN;
+    let nothing_else = RDW_VALIDATE | RDW_NOERASE | RDW_NOFRAME | RDW_ALLCHILDREN;
     // SAFETY: window of this thread; only this bit of its style changes.
     unsafe {
+        RedrawWindow(window, null(), null_mut(), waiting);
         let style = GetWindowLongPtrW(window, GWL_EXSTYLE);
         let style = if on { style | bit } else { style & !bit };
         SetWindowLongPtrW(window, GWL_EXSTYLE, style);
+        RedrawWindow(window, null(), null_mut(), nothing_else);
     }
 }
 
