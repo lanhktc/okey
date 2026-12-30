@@ -37,9 +37,19 @@ chỉ làm những gì bạn cho phép.
   **Thêm** để đo tới 5 việc cùng lúc. Vẫn tính khi widget thu gọn.
 - **Hai ngôn ngữ giao diện:** tiếng Việt và tiếng Anh.
 
-| Đang gõ tiếng Việt | Đang gõ tiếng Anh |
-|:---:|:---:|
-| <img src="docs/images/nut-v.png" width="56" alt="Nút nổi chữ V trên nền xanh, bên dưới có thẻ ghi Telex"> | <img src="docs/images/nut-e.png" width="56" alt="Nút nổi chữ E trên nền xám đậm"> |
+### Ý nghĩa biểu tượng
+
+Biểu tượng ở khay và nút nổi luôn cho biết cùng một trạng thái:
+
+| Đang gõ tiếng Việt | Đang gõ tiếng Anh | Không gõ được ở cửa sổ này | Không nhận được phím |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/images/nut-v.png" width="56" alt="Nút nổi chữ V trên nền xanh, bên dưới có thẻ ghi Telex"> | <img src="docs/images/nut-e.png" width="56" alt="Nút nổi chữ E trên nền xám đậm"> | <img src="docs/images/nut-gach.png" width="56" alt="Nút nổi có dấu gạch ngang trên nền xám đậm"> | <img src="docs/images/nut-cham-than.png" width="56" alt="Nút nổi có dấu chấm than trên nền cam"> |
+
+- **Dấu gạch ngang:** thường gặp khi cửa sổ đang mở chạy bằng quyền quản trị, như Task Manager; Windows không
+  cho OKey gõ vào đó. Phím vẫn tới ứng dụng, chỉ không có dấu. Sang cửa sổ khác thì biểu tượng tự trở lại.
+- **Dấu chấm than:** OKey không gõ được ở mọi cửa sổ. Bấm phải biểu tượng ở khay, chọn **Thử lại**.
+
+Rê chuột lên biểu tượng ở khay để xem lý do.
 
 ## Ảnh giao diện
 
@@ -137,7 +147,8 @@ Bộ gõ nào cũng nhận được phím bạn gõ, nên OKey nói rõ mình l�
 - Chuyển mã chỉ làm với chữ thuần, tối đa 1 triệu ký tự mỗi lần: không giữ phông, màu và định dạng, và
   không đổi được cả file Word hay Excel.
 - Hẹn giờ và bấm giờ không được lưu: thoát OKey thì mất (đang chạy thì OKey hỏi lại trước khi thoát).
-- Không gõ được vào ứng dụng chạy quyền quản trị, trừ khi bạn tự chạy OKey bằng quyền quản trị.
+- Không gõ được vào ứng dụng chạy quyền quản trị (biểu tượng thành dấu gạch ngang), trừ khi bạn tự chạy
+  OKey bằng quyền quản trị.
 - OKey không nhận ra ô mật khẩu bên trong Remote Desktop và ở dấu nhắc của cửa sổ dòng lệnh. Hãy
   chuyển sang tiếng Anh trước khi gõ mật khẩu ở đó.
 - Chưa kiểm trên Windows 10, và chưa kiểm với Word, Excel, Outlook, Teams, Zalo, Slack, Messenger.
