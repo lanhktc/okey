@@ -390,7 +390,7 @@ fn cua_so_chi_doc_ngon_ngu_trong_thu_muc_du_lieu_khong_ghi_gi() {
         disk.put("settings.toml", text);
         let store = FileStore::new(disk.clone(), Some(dir()));
         let before = disk.names();
-        let language = store.language();
+        let language = store.appearance().0;
         assert_eq!(disk.names(), before, "nothing written, nothing set aside");
         language
     };
@@ -401,7 +401,7 @@ fn cua_so_chi_doc_ngon_ngu_trong_thu_muc_du_lieu_khong_ghi_gi() {
     assert_eq!(settings("schema = 1\n"), UiLanguage::Vietnamese);
     assert_eq!(settings("<<< damaged"), UiLanguage::Vietnamese);
     let nowhere = FileStore::new(Disk::default(), None);
-    assert_eq!(nowhere.language(), UiLanguage::Vietnamese);
+    assert_eq!(nowhere.appearance().0, UiLanguage::Vietnamese);
 }
 
 #[test]

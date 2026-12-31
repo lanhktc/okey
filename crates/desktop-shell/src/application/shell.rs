@@ -42,7 +42,7 @@ use super::ports::{
 };
 use super::settings_form::{
     CHARSETS, Field, FieldId, FieldInput, FormContext, METHODS, Page, READY_CHORDS, TONE_STYLES,
-    chord_keys, fields, language_at,
+    chord_keys, fields, language_at, style_at,
 };
 use super::settings_service::changed;
 use super::stopwatch::StopwatchSet;
@@ -54,6 +54,7 @@ use crate::domain::launcher::{LauncherBoard, ShortcutId};
 use crate::domain::other_ime::detect_other_imes;
 use crate::domain::settings::{SettingChange, UserSettings, app_from_text};
 use crate::domain::tray::{TaskbarTheme, TrayIcon, TrayProjection, TrayStatus};
+use crate::domain::ui_style::UiStyle;
 
 /// Quiet time before the last mode and the remembered modes are written.
 pub const SAVE_DELAY_MS: u32 = 2_000;
@@ -285,6 +286,11 @@ impl ShellApp {
     /// Interface language in effect.
     pub fn language(&self) -> UiLanguage {
         self.settings.effective_language()
+    }
+
+    /// Look the user chose.
+    pub fn style(&self) -> UiStyle {
+        self.settings.style
     }
 
     /// Settings in effect.
@@ -653,6 +659,11 @@ impl ShellApp {
             (FieldId::Language, FieldInput::Selected(i)) => {
                 if let Some(language) = language_at(i) {
                     self.change(SettingChange::Language(language));
+                }
+            }
+            (FieldId::UiStyle, FieldInput::Selected(i)) => {
+                if let Some(style) = style_at(i) {
+                    self.change(SettingChange::Style(style));
                 }
             }
             (FieldId::ForgetApp, FieldInput::Pressed { list_index, .. }) => {

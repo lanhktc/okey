@@ -19,6 +19,7 @@ use desktop_shell::domain::settings::{SettingChange, UserSettings};
 use desktop_shell::domain::shortcut::{
     IconSource, MAX_LOCATION, ShortcutLabel, TargetKind, classify_address, classify_path,
 };
+use desktop_shell::domain::ui_style::UiStyle;
 use desktop_shell::infrastructure::storage::codec::{decode_modes, encode_modes};
 use desktop_shell::infrastructure::storage::file_ops::{DiskOps, FileOps};
 use desktop_shell::infrastructure::storage::file_store::{
@@ -58,6 +59,7 @@ fn unusual() -> UserSettings {
         SettingChange::AddGameException(app("rắc rối \"1\".exe")),
         SettingChange::AddGameException(app("b.exe")),
         SettingChange::Language(UiLanguage::English),
+        SettingChange::Style(UiStyle::Pencil),
         SettingChange::FloatingButton(false),
         SettingChange::ButtonPosition(Some(ButtonPosition {
             screen: 1,

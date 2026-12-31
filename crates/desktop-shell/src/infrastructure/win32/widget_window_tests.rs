@@ -7,6 +7,7 @@ use crate::application::countdown::TimerBadge;
 use crate::application::text::{TextKey, text};
 use crate::application::widget::WidgetLabels;
 use crate::domain::language::UiLanguage;
+use crate::domain::ui_style::UiStyle;
 
 #[test]
 fn a_notification_from_outside_this_stack_is_not_read() {
@@ -31,7 +32,7 @@ fn a_notification_from_outside_this_stack_is_not_read() {
 #[test]
 fn the_frame_of_windows_is_there_exactly_when_the_corners_are_not_round() {
     let view = WidgetView {
-        labels: WidgetLabels::new(UiLanguage::Vietnamese),
+        labels: WidgetLabels::new(UiLanguage::Vietnamese, UiStyle::Standard),
         version: "0.1.0",
         clock: None,
         timer: None,
@@ -77,7 +78,7 @@ fn long_words(language: UiLanguage) -> Vec<crate::application::clock::ClockWords
 /// Every date is there in full, whatever the countdown beside it says.
 fn dates_fit(widget: &WidgetWindow, language: UiLanguage, dpi: u32) {
     use crate::infrastructure::win32::theme::TimerFace;
-    let labels = WidgetLabels::new(language);
+    let labels = WidgetLabels::new(language, UiStyle::Standard);
     let face = |text: &str, is_over| TimerFace {
         text: text.to_owned(),
         is_set: true,
@@ -119,7 +120,7 @@ fn nothing_overlaps_or_leaves_the_widget_in_both_languages_and_at_every_scale() 
             (true, false, false),
         ] {
             let view = WidgetView {
-                labels: WidgetLabels::new(language),
+                labels: WidgetLabels::new(language, UiStyle::Standard),
                 version: "10.20.30",
                 clock: has_clock.then_some(language),
                 timer: has_timer.then_some(TimerBadge::Idle),
@@ -153,12 +154,16 @@ fn nothing_overlaps_or_leaves_the_widget_in_both_languages_and_at_every_scale() 
                     widget.message,
                     widget.settings,
                     widget.text_tools,
+                    widget.switch_style,
                     widget.collapse,
                     widget.version,
                 ];
-                let version = widget.theme.width("v10.20.30", ButtonLook::Home);
+                // Even a long version is there in full, with the mark beside it.
+                let s = |length| widget.theme.font.scale(length);
+                let words = widget.theme.width("v10.20.30", ButtonLook::Home) - s(16 + 6 + 18);
                 let room = area_in(widget.window, widget.version);
-                assert!(room.right - room.left >= version, "cut at {dpi} dpi");
+                let seen = room.right - room.left - s(16 + 2);
+                assert!(seen >= words, "cut at {dpi} dpi: {seen} for {words}");
                 if has_clock {
                     dates_fit(&widget, language, dpi);
                     widget.tell_time();

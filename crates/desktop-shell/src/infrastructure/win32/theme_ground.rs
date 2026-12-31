@@ -6,13 +6,13 @@ use windows_sys::Win32::Graphics::Gdi::{HDC, InvalidateRect, RectVisible};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::SetFocus;
 use windows_sys::Win32::UI::WindowsAndMessaging::GetClientRect;
 
-use super::{Fonts, INNER_RADIUS, Look, RADIUS, Theme, inner_of};
+use super::{Fonts, INNER_RADIUS, Look, RADIUS, SHADOW_SIDE, Theme, inner_of};
 use crate::infrastructure::win32::controls::{Area, Font, is_enabled, place};
 use crate::infrastructure::win32::paint::{Colors, fill};
 use crate::infrastructure::win32::surface::{self, Lift, Shape, Surface};
 
 /// Room a control keeps around what is seen of it, for its shadow: at the sides, above, below.
-const SHADOW_ROOM: (i32, i32, i32) = (2, 1, 3);
+const SHADOW_ROOM: (i32, i32, i32) = (SHADOW_SIDE, 1, 3);
 
 /// Frame around a text or a list. The control itself has none: the window draws it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

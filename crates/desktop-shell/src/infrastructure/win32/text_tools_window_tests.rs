@@ -9,6 +9,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use super::*;
 use crate::application::launch::InstanceGate;
+use crate::domain::ui_style::UiStyle;
 use crate::infrastructure::win32::controls::{is_enabled, text_of};
 use crate::infrastructure::win32::paint::{Colors, is_high_contrast};
 use crate::infrastructure::win32::test_picture::{
@@ -503,6 +504,28 @@ fn settled(w: &Open) -> Picture {
     std::thread::sleep(std::time::Duration::from_millis(500));
     pump();
     picture_of(window)
+}
+
+#[test]
+fn the_window_drawn_with_a_pencil() {
+    use_current_controls();
+    use_style(UiStyle::Pencil);
+    let w = Open::new(UiLanguage::Vietnamese);
+    w.source_is(TCVN3, true);
+    let picture = settled(&w);
+    picture.keep("but-chi-chuyen-ma");
+    if is_high_contrast() {
+        return;
+    }
+    let colors = Colors::now();
+    let (chosen, source) = w.get(|w| {
+        let area = |control| area_in(w.window, control);
+        (area(w.from.values[1]), area(w.source))
+    });
+    assert_eq!(picture.at(3, 3), colors.face);
+    assert!(picture.share(chosen, colors.paper) < 5, "stands out");
+    // The box to type into, which Windows paints, lies on the same paper.
+    assert!(picture.share(source, colors.paper) > 60);
 }
 
 #[test]

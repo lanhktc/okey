@@ -37,6 +37,8 @@ chỉ làm những gì bạn cho phép.
 - **Bấm giờ:** ở trang Hẹn giờ, chọn **Bấm giờ** để đếm xuôi; tạm dừng, tiếp tục và đặt lại được. Bấm
   **Thêm** để đo tới 5 việc cùng lúc. Vẫn tính khi widget thu gọn.
 - **Hai ngôn ngữ giao diện:** tiếng Việt và tiếng Anh.
+- **Hai kiểu giao diện:** Mặc định, hoặc Bút chì với nét vẽ tay trên giấy vàng nâu nhạt. Bấm
+  nút hình cọ trên widget để đổi qua lại, hoặc chọn ở Cài đặt, trang Chung.
 
 ### Ý nghĩa biểu tượng
 

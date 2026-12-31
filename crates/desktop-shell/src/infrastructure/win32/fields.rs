@@ -15,7 +15,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 use super::controls::{create, enable, send, send_text, set_text};
 use super::group_box::create_group;
 use super::theme::{ButtonLook, Look, TextLook, Theme, icon};
-use crate::application::settings_form::{Control, Field, FieldId};
+use crate::application::settings_form::{Control, Field, FieldId, style_at};
 
 /// The controls of one field.
 pub(super) struct FieldControl {
@@ -82,10 +82,23 @@ pub(super) fn button_look(id: FieldId) -> ButtonLook {
     ButtonLook::Action(button_icon(id))
 }
 
+/// Look of the value number `index` of a choice that shows them all.
+fn value_look(id: FieldId, index: usize) -> ButtonLook {
+    match style_at(index) {
+        Some(style) if id == FieldId::UiStyle => ButtonLook::Preview(style),
+        _ => ButtonLook::Choice,
+    }
+}
+
 /// Creates the values of a choice side by side. The arrow keys move between them, so the
 /// group has to end where the next field starts (see `starts_group`).
 #[allow(clippy::cast_sign_loss, reason = "style bits")]
-fn create_values(window: HWND, options: &[String], first_id: usize, theme: &Theme) -> Vec<HWND> {
+fn create_values(
+    window: HWND,
+    (id, options): (FieldId, &[String]),
+    first_id: usize,
+    theme: &Theme,
+) -> Vec<HWND> {
     let options = options.iter().take(MAX_VALUES);
     options
         .enumerate()
@@ -93,7 +106,7 @@ fn create_values(window: HWND, options: &[String], first_id: usize, theme: &Them
             let group = if i == 0 { WS_GROUP } else { 0 };
             let style = WS_TABSTOP | (BS_AUTORADIOBUTTON | BS_PUSHLIKE) as u32 | group;
             let value = create(window, "BUTTON", option, style, first_id + i);
-            theme.dress(value, Look::Button(ButtonLook::Choice));
+            theme.dress(value, Look::Button(value_look(id, i)));
             value
         })
         .collect()
@@ -124,7 +137,8 @@ pub(super) fn create_field(
         } if field.shows_all_options() => {
             group_box = Some(create_group(window, l));
             let label = label(l);
-            let mut values = create_values(window, options, ids.values, theme).into_iter();
+            let mut values =
+                create_values(window, (field.id, options), ids.values, theme).into_iter();
             // Without values there is nothing to choose, and nothing to see.
             let first = values.next().unwrap_or(null_mut());
             rest = values.collect();

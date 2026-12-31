@@ -30,10 +30,10 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     GetWindowTextLengthW, GetWindowTextW, IDC_ARROW, IsDialogMessageW, IsIconic, IsZoomed,
     LoadCursorW, LoadIconW, MSG, MSGFLT_ALLOW, OBJID_CLIENT, PostMessageW, PostQuitMessage,
     RegisterClassExW, SIZE_MINIMIZED, SW_RESTORE, SW_SHOW, SetForegroundWindow, SetWindowTextW,
-    ShowWindow, TranslateMessage, WM_ACTIVATE, WM_APP, WM_COMMAND, WM_CTLCOLORSTATIC, WM_DESTROY,
-    WM_DPICHANGED, WM_ERASEBKGND, WM_KEYDOWN, WM_LBUTTONDOWN, WM_NOTIFY, WM_PASTE, WM_SETCURSOR,
-    WM_SETFOCUS, WM_SIZE, WNDCLASSEXW, WS_CLIPCHILDREN, WS_GROUP, WS_OVERLAPPEDWINDOW, WS_TABSTOP,
-    WS_VSCROLL,
+    ShowWindow, TranslateMessage, WM_ACTIVATE, WM_APP, WM_COMMAND, WM_CTLCOLOREDIT,
+    WM_CTLCOLORLISTBOX, WM_CTLCOLORSTATIC, WM_DESTROY, WM_DPICHANGED, WM_ERASEBKGND, WM_KEYDOWN,
+    WM_LBUTTONDOWN, WM_NOTIFY, WM_PASTE, WM_SETCURSOR, WM_SETFOCUS, WM_SIZE, WNDCLASSEXW,
+    WS_CLIPCHILDREN, WS_GROUP, WS_OVERLAPPEDWINDOW, WS_TABSTOP, WS_VSCROLL,
 };
 
 use super::controls::{
@@ -42,6 +42,7 @@ use super::controls::{
 use super::group_box::create_group;
 use super::host::WM_OKEY_SHOW;
 use super::instance::NamedMutexGate;
+use super::paint::use_style;
 use super::theme::{self, ButtonLook, FieldLook, Inside, Look, TextLook, Theme, icon};
 use super::{LOGO, clipboard, data_dir, is_portable, system, tell, wide};
 use crate::application::launch::{Launch, decide_launch};
@@ -830,6 +831,11 @@ unsafe extern "system" fn window_proc(
                 return brush;
             }
         }
+        WM_CTLCOLOREDIT | WM_CTLCOLORLISTBOX => {
+            if let Some(brush) = theme::colors_field(window, wparam) {
+                return brush;
+            }
+        }
         WM_SIZE => {
             // Minimized there is no room; the places are kept for later.
             if u32::try_from(wparam) != Ok(SIZE_MINIMIZED) {
@@ -867,7 +873,8 @@ unsafe extern "system" fn window_proc(
 pub(super) fn run(version: &str) -> i32 {
     let exe_dir = system::exe_dir();
     let data = data_dir(exe_dir.as_deref(), is_portable(exe_dir.as_deref()));
-    let language = FileStore::new(DiskOps, data).language();
+    let (language, style) = FileStore::new(DiskOps, data).appearance();
+    use_style(style);
     run_with(LOCK_NAME, language, version, true)
 }
 

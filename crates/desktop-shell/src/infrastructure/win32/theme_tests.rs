@@ -138,7 +138,7 @@ fn the_lunar_date_of_the_chosen_day_is_bold() {
         all / (green(letters) - green(ground)).abs()
     };
     let c = colors();
-    let chosen = ink(on(), c.on_accent, c.accent);
+    let chosen = ink(on(), c.on_chosen, c.accent);
     let other = ink(ButtonState::default(), c.quiet, c.paper);
     assert!(chosen > 1.3 * other, "{chosen} and {other}");
 }
@@ -160,7 +160,7 @@ fn the_keyboard_and_the_corners_are_visible() {
         focus: true,
         ..on()
     };
-    assert_eq!(painted(ButtonLook::Choice, focus).at(30, 3), c.on_accent);
+    assert_eq!(painted(ButtonLook::Choice, focus).at(30, 3), c.on_chosen);
     assert_eq!(painted(ButtonLook::Choice, on()).at(30, 3), c.accent);
     // Round at both ends, with the ground beside it: the next value is another block.
     let picture = painted(ButtonLook::Choice, on());
@@ -215,14 +215,25 @@ fn contrast(a: u32, b: u32) -> f64 {
 }
 
 #[test]
+fn a_version_and_its_mark_are_both_there_when_the_room_gets_small() {
+    let s = |length| length;
+    let text = 40;
+    assert_eq!(room_of_home(90, text, s), (11, 6), "as always");
+    assert_eq!(room_of_home(75, text, s), (11, 6));
+    assert_eq!(room_of_home(70, text, s), (4, 6), "closer to the edges");
+    assert_eq!(room_of_home(62, text, s), (0, 6));
+    assert_eq!(room_of_home(59, text, s), (0, 3), "closer to each other");
+}
+
+#[test]
 fn texts_and_borders_can_be_told_from_what_is_behind_them() {
     if is_high_contrast() {
         return;
     }
     let c = colors();
     for (text, behind) in [
-        (c.on_accent, c.accent),
-        (c.on_accent, c.deep),
+        (c.on_chosen, c.accent),
+        (c.on_chosen, c.deep),
         (c.ink, c.paper),
         (c.ink, c.lit),
         (c.quiet, c.face),

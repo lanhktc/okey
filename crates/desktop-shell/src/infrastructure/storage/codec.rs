@@ -16,6 +16,7 @@ use crate::domain::launcher::{AppShortcut, BOARD_CAPACITY, LauncherBoard};
 use crate::domain::macro_catalog::MacroCatalog;
 use crate::domain::settings::{MAX_GAME_EXCEPTIONS, SettingChange, UserSettings, app_from_text};
 use crate::domain::shortcut::{IconSource, ShortcutLabel, ShortcutTarget};
+use crate::domain::ui_style::UiStyle;
 
 /// Version of the file layout. A file with a higher number is never overwritten.
 pub(super) const SCHEMA: i64 = 1;
@@ -165,6 +166,11 @@ pub fn decode_settings(bytes: &[u8]) -> Result<Decoded<UserSettings>, DecodeErro
     changes.extend(top.word("language", |w| match w {
         "vi" => Some(SettingChange::Language(UiLanguage::Vietnamese)),
         "en" => Some(SettingChange::Language(UiLanguage::English)),
+        _ => None,
+    }));
+    changes.extend(top.word("look", |w| match w {
+        "default" => Some(SettingChange::Style(UiStyle::Standard)),
+        "pencil" => Some(SettingChange::Style(UiStyle::Pencil)),
         _ => None,
     }));
     let last_mode = top.word("last_mode", mode_from_word);
@@ -326,6 +332,10 @@ pub fn encode_settings(settings: &UserSettings) -> String {
         Some(UiLanguage::English) => "language = \"en\"\n",
         None => "# language = \"vi\" | \"en\"  (absent: follows Windows)\n",
     };
+    let look = match settings.style {
+        UiStyle::Standard => "default",
+        UiStyle::Pencil => "pencil",
+    };
     // Screen number, then the place on it from 0 to 10000.
     let place = settings.floating.position.map_or(String::new(), |p| {
         format!("position = [{}, {}, {}]\n", p.screen, p.x, p.y)
@@ -338,6 +348,7 @@ pub fn encode_settings(settings: &UserSettings) -> String {
         "# OKey settings. OKey rewrites this file; edit it only while OKey is closed.\n\
          schema = {SCHEMA}\n\
          {language}\
+         look = \"{look}\"\n\
          last_mode = \"{last_mode}\"\n\
          \n\
          [typing]\n\

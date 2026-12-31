@@ -145,13 +145,65 @@ fn the_open_page_and_the_values_in_effect_stand_out() {
             let is_filled = picture.share(entry, accent) > 40;
             assert_eq!(is_filled, i == page, "entry {i} on page {page}");
         }
-        for control in window.fields.iter().filter(|c| !c.rest.is_empty()) {
+        let is_look = |c: &FieldControl| window.field_of(c.main) == Some(FieldId::UiStyle);
+        let looks = window.fields.iter().position(is_look);
+        for (i, control) in window.fields.iter().enumerate() {
+            // Pictures of the looks are not filled when they are chosen, see `style_tests`.
+            if control.rest.is_empty() || Some(i) == looks {
+                continue;
+            }
             for value in control.values() {
                 let share = picture.share(area_in(window.window, value), accent);
                 assert_eq!(share > 40, value == control.stop());
             }
             let values: Vec<_> = control.values().collect();
             assert!(are_blocks(window.window, &picture, &values));
+        }
+    }
+}
+
+#[test]
+fn each_look_is_shown_as_a_picture_and_the_chosen_one_is_marked() {
+    use crate::domain::ui_style::UiStyle;
+    use crate::infrastructure::win32::paint::{Colors, is_high_contrast, use_style};
+    use_current_controls();
+    if is_high_contrast() {
+        return;
+    }
+    for (style, name) in [
+        (UiStyle::Standard, "mac-dinh"),
+        (UiStyle::Pencil, "but-chi"),
+    ] {
+        use_style(style);
+        for page in 0..Page::ALL.len() {
+            let window = SettingsWindow::open(full_view(page, UiLanguage::Vietnamese)).unwrap();
+            let picture = picture_of(window.window);
+            picture.keep(&format!("{name}-cai-dat-{page}"));
+            assert_eq!(picture.at(3, 3), Colors::now().face);
+            let looks = window.fields.iter();
+            let mut looks = looks.filter(|c| window.field_of(c.main) == Some(FieldId::UiStyle));
+            let Some(looks) = looks.next() else {
+                continue;
+            };
+            let areas: Vec<_> = looks.values().map(|v| area_in(window.window, v)).collect();
+            // Each picture has the colors of its own look, whichever is in effect.
+            for (area, shown) in areas.iter().zip(UiStyle::ALL) {
+                let own = Colors::of_style(shown).chosen;
+                let seen = picture.share_in_thousandths(*area, own);
+                assert!(seen > 5, "{shown:?} in {style:?}: {seen}");
+            }
+            // The first value is the one in effect in this view: a strong edge.
+            let edge = |area: &RECT| {
+                let line = RECT {
+                    left: area.left + 1,
+                    right: area.left + 6,
+                    top: area.top + 12,
+                    bottom: area.bottom - 12,
+                };
+                100 - picture.share(line, Colors::now().paper)
+            };
+            let (chosen, other) = (edge(&areas[0]), edge(&areas[1]));
+            assert!(chosen > other + 10, "{style:?}: {chosen} and {other}");
         }
     }
 }

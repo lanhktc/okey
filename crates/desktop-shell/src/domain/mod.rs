@@ -12,3 +12,4 @@ pub mod other_ime;
 pub mod settings;
 pub mod shortcut;
 pub mod tray;
+pub mod ui_style;

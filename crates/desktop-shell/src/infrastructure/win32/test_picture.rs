@@ -237,6 +237,11 @@ impl Picture {
 
     /// Share of the pixels of `area` with this color, in percent.
     pub(super) fn share(&self, area: RECT, color: COLORREF) -> i32 {
+        self.share_in_thousandths(area, color) / 10
+    }
+
+    /// The same for something small.
+    pub(super) fn share_in_thousandths(&self, area: RECT, color: COLORREF) -> i32 {
         let mut found = 0;
         for y in area.top..area.bottom {
             found += (area.left..area.right)
@@ -244,7 +249,7 @@ impl Picture {
                 .count();
         }
         let all = (area.right - area.left) * (area.bottom - area.top);
-        i32::try_from(found).unwrap() * 100 / all.max(1)
+        i32::try_from(found).unwrap() * 1000 / all.max(1)
     }
 
     /// Keeps the picture for a person, when asked to.

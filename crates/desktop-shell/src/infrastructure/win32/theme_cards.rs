@@ -656,7 +656,7 @@ pub(super) fn draw_timed(request: &DRAWITEMSTRUCT, fonts: &Fonts) {
     let is_chosen = request.itemState & ODS_SELECTED != 0;
     let place = without_shadow(rect, s);
     let (back, ink, time_ink) = match (is_chosen, row.is_running) {
-        (true, _) => (colors.accent, colors.on_accent, colors.on_accent),
+        (true, _) => (colors.chosen, colors.on_chosen, colors.on_chosen),
         (false, true) => (colors.paper, colors.ink, colors.accent),
         (false, false) => (colors.paper, colors.ink, colors.quiet),
     };
@@ -718,8 +718,8 @@ pub(super) fn draw_day(
         inset(rect, line)
     };
     let back = match (state.on, state.pressed, state.hot) {
-        (true, ..) => colors.accent,
-        (false, true, _) => colors.soft,
+        (true, ..) => colors.chosen,
+        (false, true, _) => colors.held,
         (false, false, true) => colors.lit,
         (false, false, false) => colors.paper,
     };
@@ -731,7 +731,7 @@ pub(super) fn draw_day(
     let mut surfaces = vec![ground];
     if state.focus {
         let ink = if state.on {
-            colors.on_accent
+            colors.on_chosen
         } else {
             colors.ink
         };
@@ -742,7 +742,7 @@ pub(super) fn draw_day(
     }
     surface::paint(dc, rect, colors.paper, s(INNER_RADIUS + 4), &surfaces);
     let (ink, quiet) = match (state.on, day.in_month) {
-        (true, _) => (colors.on_accent, colors.on_accent),
+        (true, _) => (colors.on_chosen, colors.on_chosen),
         (false, false) => (colors.off, colors.off),
         (false, true) => (
             if day.is_sunday {

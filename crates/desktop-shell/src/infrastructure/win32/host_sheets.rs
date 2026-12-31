@@ -10,6 +10,7 @@ use super::{
 };
 use crate::application::sheet::{SheetButton, SheetView};
 use crate::application::shell::Effect;
+use crate::infrastructure::win32::paint::use_style;
 use crate::infrastructure::win32::sheet_window::SheetWindow;
 
 /// What a sheet is about.
@@ -38,6 +39,21 @@ fn render(sheet: &mut Option<SheetWindow>, view: Option<SheetView>) -> bool {
 }
 
 impl Host {
+    /// Paints everything that is open again when the user chose another look. The floating
+    /// button looks after itself.
+    pub(super) fn follow_style(&mut self) {
+        if !use_style(self.app.style()) {
+            return;
+        }
+        if let Some(settings) = &self.settings {
+            settings.style_changed();
+        }
+        if let Some(widget) = &mut self.widget {
+            widget.style_changed();
+        }
+        self.sheets().for_each(|s| s.style_changed());
+    }
+
     pub(super) fn render_sheets(&mut self) {
         let closed = [
             render(&mut self.consent, self.app.consent_view()),

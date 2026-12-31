@@ -2,7 +2,9 @@
 //! no resemblance to the icon of another input method. Every
 //! picture is an O with a sign inside: `V`, `E`, a bar or `!`.
 
+use super::grain::speck;
 use crate::domain::tray::{TaskbarTheme, TrayGlyph, TrayIcon};
+use crate::domain::ui_style::UiStyle;
 
 /// Samples per pixel along each axis (anti-aliasing).
 const SAMPLES: u32 = 4;
@@ -118,9 +120,60 @@ fn blend(under: u32, over: u32, alpha: u32) -> u32 {
 }
 
 /// Pixels of the floating button at `size` × `size`, top row first, `0xAARRGGBB` with
-/// **premultiplied** alpha (what a layered window takes). A white sign on a solid disc with a
-/// light edge, so it stands out on any background.
-pub fn rasterize_button(glyph: TrayGlyph, size: u32) -> Vec<u32> {
+/// **premultiplied** alpha (what a layered window takes). The signs are the same in every style.
+pub fn rasterize_button(glyph: TrayGlyph, size: u32, style: UiStyle) -> Vec<u32> {
+    match style {
+        UiStyle::Standard => solid_button(glyph, size),
+        UiStyle::Pencil => drawn_button(glyph, size),
+    }
+}
+
+/// On one of two turns of a pencil around the disc, neither of them quite round.
+fn on_turn(p: Point, second: bool) -> bool {
+    let angle = (p.1 - 8.0).atan2(p.0 - 8.0);
+    let (radius, width) = if second {
+        (7.15 + 0.22 * (3.0 * angle + 4.0).sin(), 0.3)
+    } else {
+        (7.2 + 0.14 * (2.0 * angle + 1.0).sin(), 0.62)
+    };
+    on_ring(p, radius, width)
+}
+
+/// A disc of paper, or colored, with a line drawn around it. The disc is full in Vietnamese and
+/// empty in English, as in the tray.
+fn drawn_button(glyph: TrayGlyph, size: u32) -> Vec<u32> {
+    let (tile, ink) = match glyph {
+        TrayGlyph::Vietnamese => (0x00EB_CB92, 0x004E_3110),
+        TrayGlyph::English | TrayGlyph::Unsupported => (0x00FC_F7EA, 0x004A_3B2B),
+        TrayGlyph::Failed => (0x00B0_2A1C, 0x00FC_F7EA),
+    };
+    let pen = if glyph == TrayGlyph::Failed {
+        0x006B_1509
+    } else {
+        0x004E_3110
+    };
+    let (strokes, width) = sign(glyph);
+    let disc = coverage(size, |p| in_disc(p, 7.1));
+    let turns = [false, true].map(|second| coverage(size, |p| on_turn(p, second)));
+    let letter = coverage(size, |p| on_strokes(p, strokes, width));
+    let side = i32::try_from(size.max(1)).unwrap_or(1);
+    let mut out = Vec::with_capacity(disc.len());
+    for ((at, disc), letter) in (0..).zip(disc).zip(letter) {
+        let index = usize::try_from(at).unwrap_or(0);
+        let [first, second] = [&turns[0], &turns[1]].map(|t| t.get(index).copied().unwrap_or(0));
+        let (x, y) = (at % side, at / side);
+        // Thin places in the line, where the paper shows through.
+        let is_thin = speck(x, y, 5) < 0.3;
+        let line = (first * if is_thin { 3 } else { 4 } / 4).max(second / 2);
+        let color = blend(blend(tile, pen, line), ink, letter);
+        let alpha = disc.max(line);
+        out.push(alpha << 24 | blend(0, color, alpha));
+    }
+    out
+}
+
+/// A white sign on a solid disc with a light edge, so it stands out on any background.
+fn solid_button(glyph: TrayGlyph, size: u32) -> Vec<u32> {
     let tile_color = match glyph {
         TrayGlyph::Vietnamese => 0x0015_65C0,
         TrayGlyph::English | TrayGlyph::Unsupported => 0x0042_4242,
@@ -194,7 +247,10 @@ mod tests {
         let near_corner = 32 * 3 + 3;
         for glyph in GLYPHS {
             assert_eq!(alphas(glyph, TaskbarTheme::Light, 32)[near_corner], 0);
-            assert_eq!(rasterize_button(glyph, 32)[near_corner], 0);
+            assert_eq!(
+                rasterize_button(glyph, 32, UiStyle::Standard)[near_corner],
+                0
+            );
         }
     }
 
@@ -234,9 +290,28 @@ mod tests {
     }
 
     #[test]
+    fn the_drawn_button_keeps_the_signs_and_tells_the_states_apart() {
+        let pictures = GLYPHS.map(|g| rasterize_button(g, 44, UiStyle::Pencil));
+        for (i, pixels) in pictures.iter().enumerate() {
+            assert_eq!(pixels.first(), Some(&0), "transparent corner");
+            assert_eq!(pixels[44 * 22 + 5] >> 24, 255);
+            for p in pixels {
+                let alpha = p >> 24;
+                assert!([16, 8, 0].iter().all(|s| (p >> s) & 0xFF <= alpha));
+            }
+            assert!(!pictures.iter().skip(i + 1).any(|other| other == pixels));
+            assert_ne!(*pixels, rasterize_button(GLYPHS[i], 44, UiStyle::Standard));
+        }
+        // Not only by their colors: V and E differ in how much is dark, too.
+        let light = |p: &&u32| **p == 0xFFFC_F7EA;
+        let paper = |i: usize| pictures[i].iter().filter(light).count();
+        assert!(paper(0) == 0 && paper(1) > 700, "full and empty");
+    }
+
+    #[test]
     fn the_floating_button_is_opaque_inside_and_premultiplied_at_the_edge() {
         for glyph in GLYPHS {
-            let pixels = rasterize_button(glyph, 44);
+            let pixels = rasterize_button(glyph, 44, UiStyle::Standard);
             assert_eq!(pixels.len(), 44 * 44);
             assert_eq!(pixels.first(), Some(&0), "transparent corner");
             assert_eq!(pixels[44 * 22 + 5] >> 24, 255);
@@ -248,8 +323,8 @@ mod tests {
             assert!(pixels.iter().filter(|p| **p == 0xFFFF_FFFF).count() > 40);
         }
         assert_ne!(
-            rasterize_button(TrayGlyph::Vietnamese, 44),
-            rasterize_button(TrayGlyph::English, 44)
+            rasterize_button(TrayGlyph::Vietnamese, 44, UiStyle::Standard),
+            rasterize_button(TrayGlyph::English, 44, UiStyle::Standard)
         );
     }
 }

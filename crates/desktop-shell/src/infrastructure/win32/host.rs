@@ -194,6 +194,7 @@ fn update(f: impl FnOnce(&mut ShellApp)) -> bool {
 
 impl Host {
     fn render(&mut self) {
+        self.follow_style();
         self.tray.show(self.app.tray_view());
         if !self.tray.is_added() {
             start_timer(self.window, TIMER_ADD_ICON, ADD_ICON_DELAY_MS);

@@ -12,6 +12,7 @@ use super::text::{TextKey, text};
 use crate::domain::language::UiLanguage;
 use crate::domain::launcher::ShortcutId;
 use crate::domain::shortcut::{IconSource, ShortcutHealth, SiteMark, TargetKind};
+use crate::domain::ui_style::UiStyle;
 
 /// An item dropped on the widget, after the Windows layer looked at it.
 #[derive(Clone, PartialEq, Eq)]
@@ -61,6 +62,8 @@ pub enum WidgetInput {
     OpenSettings,
     /// Opened the window that converts text.
     OpenTextTools,
+    /// Wants the other look of OKey.
+    SwitchStyle,
     /// Clicked the version: the page of OKey.
     OpenHomePage,
     /// Pressed Esc or the collapse button.
@@ -91,6 +94,7 @@ impl fmt::Debug for WidgetInput {
             Self::TypeEnglish => "TypeEnglish",
             Self::OpenSettings => "OpenSettings",
             Self::OpenTextTools => "OpenTextTools",
+            Self::SwitchStyle => "SwitchStyle",
             Self::OpenHomePage => "OpenHomePage",
             Self::Collapse => "Collapse",
             Self::Open(_) => "Open",
@@ -147,6 +151,8 @@ pub struct WidgetLabels {
     pub settings: &'static str,
     /// The window that converts text.
     pub text_tools: &'static str,
+    /// The look a click changes to.
+    pub switch_style: &'static str,
     /// What a click on the version opens.
     pub home_page: &'static str,
     /// Collapse.
@@ -166,7 +172,8 @@ pub struct WidgetLabels {
 }
 
 impl WidgetLabels {
-    pub(crate) fn new(language: UiLanguage) -> Self {
+    /// `style`: the look in effect.
+    pub(crate) fn new(language: UiLanguage, style: UiStyle) -> Self {
         let t = |key| text(key, language);
         Self {
             title: t(TextKey::WidgetTitle),
@@ -178,6 +185,10 @@ impl WidgetLabels {
             add: t(TextKey::WidgetAdd),
             settings: t(TextKey::WidgetSettings),
             text_tools: t(TextKey::WidgetTextTools),
+            switch_style: t(match style.next() {
+                UiStyle::Standard => TextKey::WidgetToStandard,
+                UiStyle::Pencil => TextKey::WidgetToPencil,
+            }),
             home_page: t(TextKey::WidgetHomePage),
             collapse: t(TextKey::WidgetCollapse),
             dates: t(TextKey::DatesTitle),

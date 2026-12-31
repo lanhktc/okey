@@ -127,6 +127,7 @@ impl WidgetWindow {
             ID_HOME => Some(WidgetInput::OpenHomePage),
             ID_ADD => Some(WidgetInput::AddShortcut),
             ID_TEXT_TOOLS => Some(WidgetInput::OpenTextTools),
+            ID_STYLE => Some(WidgetInput::SwitchStyle),
             ID_MONTH => Some(WidgetInput::Month(MonthInput::Open(system::local_time()))),
             ID_TIMER => Some(WidgetInput::Timer(TimerInput::Open)),
             ID_DATES => Some(WidgetInput::Dates(DateInput::Open(system::local_time()))),

@@ -15,6 +15,7 @@ use super::update_text::{self, UpdateStatus};
 use crate::domain::chord_text::chord_label;
 use crate::domain::language::UiLanguage;
 use crate::domain::settings::UserSettings;
+use crate::domain::ui_style::UiStyle;
 
 /// Function keys offered for a custom chord.
 const OFFERED_FUNCTION_KEYS: u8 = 12;
@@ -96,6 +97,7 @@ pub enum FieldId {
     GameExceptionAdd,
     GameExceptionNote,
     Language,
+    UiStyle,
     DataFolder,
     OtherImeNote,
     About,
@@ -354,6 +356,10 @@ const LANGUAGES: [(UiLanguage, TextKey); 2] = [
     (UiLanguage::Vietnamese, TextKey::LanguageVietnamese),
     (UiLanguage::English, TextKey::LanguageEnglish),
 ];
+const STYLES: [(UiStyle, TextKey); 2] = [
+    (UiStyle::Standard, TextKey::UiStyleStandard),
+    (UiStyle::Pencil, TextKey::UiStylePencil),
+];
 /// Ready-made chords, before "Custom".
 pub const READY_CHORDS: [ToggleChord; 2] = [ToggleChord::CtrlShift, ToggleChord::AltZ];
 
@@ -389,7 +395,10 @@ impl Field {
     /// Whether the values of a [`Control::Choice`] are all visible at once instead of in a list
     /// to open.
     pub fn shows_all_options(&self) -> bool {
-        matches!(self.id, FieldId::InputMethod | FieldId::ToneStyle)
+        matches!(
+            self.id,
+            FieldId::InputMethod | FieldId::ToneStyle | FieldId::UiStyle
+        )
     }
 
     pub(super) fn enabled_if(self, enabled: bool) -> Self {
@@ -703,6 +712,10 @@ fn general_fields(c: &FormContext<'_>) -> Vec<Field> {
             choice(TextKey::Language, &LANGUAGES, c.language, c.language),
         ),
         field(
+            FieldId::UiStyle,
+            choice(TextKey::UiStyle, &STYLES, c.settings.style, c.language),
+        ),
+        field(
             FieldId::DataFolder,
             match c.data_dir {
                 Some(dir) => Control::ReadOnly {
@@ -810,6 +823,11 @@ fn floating_fields(c: &FormContext<'_>) -> Vec<Field> {
         ),
     ]);
     out
+}
+
+/// The look at `index` of its values.
+pub fn style_at(index: usize) -> Option<UiStyle> {
+    STYLES.get(index).map(|(s, _)| *s)
 }
 
 /// The interface language at `index` of the language list.

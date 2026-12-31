@@ -13,6 +13,8 @@ const LINE: i32 = 24;
 /// Name above the values of a choice.
 const NAME: i32 = 18;
 const BUTTON: i32 = 28;
+/// A value that is a picture with its name.
+const PREVIEW: (i32, i32) = (136, 90);
 const LIST_HEIGHT: i32 = 54;
 const LOG_HEIGHT: i32 = 84;
 const MACROS_HEIGHT: i32 = 170;
@@ -55,9 +57,16 @@ pub(super) fn place_field(theme: &Theme, control: &FieldControl, field: &Field, 
     let used = match &field.control {
         Control::Choice { label, options, .. } if field.shows_all_options() => {
             let (mut x, mut end) = (row.x, row.x);
+            let is_preview = field.id == FieldId::UiStyle;
+            let height = s(if is_preview { PREVIEW.1 } else { BUTTON });
             for (value, option) in control.values().zip(options) {
-                let width = theme.width(option, ButtonLook::Choice);
-                theme.place_button(value, at(x, row.top + s(NAME), width, s(BUTTON)));
+                let needed = theme.width(option, ButtonLook::Choice);
+                let width = if is_preview {
+                    needed.max(s(PREVIEW.0))
+                } else {
+                    needed
+                };
+                theme.place_button(value, at(x, row.top + s(NAME), width, height));
                 end = x + width;
                 x = end + s(BETWEEN_VALUES);
             }
@@ -65,10 +74,10 @@ pub(super) fn place_field(theme: &Theme, control: &FieldControl, field: &Field, 
                 place(l, at(row.x, row.top, text(label) + s(6), s(NAME - 1)));
             }
             if let Some(group) = control.group {
-                let area = at(row.x, row.top, end - row.x, s(NAME + BUTTON));
+                let area = at(row.x, row.top, end - row.x, s(NAME) + height);
                 theme.place_button(group, area);
             }
-            (end - row.x, s(NAME + BUTTON))
+            (end - row.x, s(NAME) + height)
         }
         Control::Choice { label, .. } => {
             let label_width = if field.inline {

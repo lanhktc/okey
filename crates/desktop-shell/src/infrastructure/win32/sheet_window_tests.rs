@@ -106,10 +106,18 @@ fn the_mouse_becomes_a_hand_on_everything_to_press() {
 
 #[test]
 fn what_is_checked_stands_out() {
-    use crate::infrastructure::win32::paint::{Colors, is_high_contrast};
+    use crate::domain::ui_style::UiStyle;
+    use crate::infrastructure::win32::paint::{Colors, is_high_contrast, use_style};
     use crate::infrastructure::win32::test_picture::{area_in, picture_of, use_current_controls};
     use_current_controls();
-    for (reader, name) in [(false, "cua-so-hoi"), (true, "cua-so-doc")] {
+    let (standard, pencil) = (UiStyle::Standard, UiStyle::Pencil);
+    for (style, reader, name) in [
+        (standard, false, "cua-so-hoi"),
+        (standard, true, "cua-so-doc"),
+        (pencil, false, "but-chi-cua-so-hoi"),
+        (pencil, true, "but-chi-cua-so-doc"),
+    ] {
+        use_style(style);
         let window = SheetWindow::open(sheet(UiLanguage::Vietnamese, reader)).unwrap();
         for check in window.check_boxes() {
             set_check(check, true);
@@ -122,7 +130,10 @@ fn what_is_checked_stands_out() {
         for check in window.check_boxes() {
             let mut square = area_in(window.window, check);
             square.right = square.left + window.theme.font.scale(16);
-            assert!(picture.share(square, Colors::now().accent) > 30);
+            let share = picture.share(square, Colors::now().chosen);
+            // The pencil goes around the box twice, and the mark is dark.
+            let enough = if style == pencil { 10 } else { 30 };
+            assert!(share > enough, "{style:?}: {share}");
         }
     }
 }

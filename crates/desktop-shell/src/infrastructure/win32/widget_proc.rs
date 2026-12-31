@@ -53,6 +53,11 @@ unsafe extern "system" fn window_proc(
                 return brush;
             }
         }
+        WM_CTLCOLOREDIT | WM_CTLCOLORLISTBOX => {
+            if let Some(brush) = theme::colors_field(window, wparam) {
+                return brush;
+            }
+        }
         WM_OKEY_USED => {
             host::with_widget(|w| w.used(wparam & 0xFFFF, ((wparam >> 16) & 0xFFFF) as u32));
             return 0;

@@ -183,7 +183,7 @@ impl ShellApp {
         let message = widget.message.as_deref().into_iter().chain(storage);
         let message = message.collect::<Vec<_>>().join(" ");
         Some(WidgetView {
-            labels: WidgetLabels::new(language),
+            labels: WidgetLabels::new(language, self.style()),
             version: self.parts.system.version,
             clock: self.settings.utilities.clock.then_some(language),
             timer: self.timer_badge(),
@@ -251,6 +251,7 @@ impl ShellApp {
             WidgetInput::TypeEnglish => self.set_mode(InputMode::English),
             WidgetInput::OpenSettings => self.open_settings(),
             WidgetInput::OpenTextTools => self.effects.push(Effect::OpenTextTools),
+            WidgetInput::SwitchStyle => self.change(SettingChange::Style(self.style().next())),
             WidgetInput::OpenHomePage => self.open_home_page(),
             WidgetInput::Collapse => self.widget = None,
             WidgetInput::Open(id) => self.open_shortcut(id, UserClick(())),

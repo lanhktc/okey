@@ -8,7 +8,9 @@
 use windows_sys::Win32::Foundation::{COLORREF, RECT};
 use windows_sys::Win32::Graphics::Gdi::{HDC, SetPixelV};
 
-use super::paint::fill;
+use super::paint::{fill, style_now};
+use super::pencil;
+use crate::domain::ui_style::UiStyle;
 
 /// A box with round corners.
 #[derive(Debug, Clone, Copy)]
@@ -31,6 +33,18 @@ impl Shape {
             bottom,
             radius,
         }
+    }
+
+    /// The box in whole pixels, and its radius.
+    #[allow(clippy::cast_possible_truncation, reason = "made of whole pixels")]
+    pub(super) fn bounds(self) -> (RECT, f32) {
+        let rect = RECT {
+            left: self.left as i32,
+            top: self.top as i32,
+            right: self.right as i32,
+            bottom: self.bottom as i32,
+        };
+        (rect, self.radius)
     }
 
     /// The same box smaller by `by` on every side; its corners keep their center.
@@ -137,8 +151,22 @@ impl Surface {
 }
 
 /// Paints `rect`: the surfaces, one over the other, on `around`. `corner`: from the edge of
-/// `rect` to where nothing is round any more.
+/// `rect` to where nothing is round any more. In the pencil style they are drawn by hand.
 pub(super) fn paint(dc: HDC, rect: RECT, around: COLORREF, corner: i32, surfaces: &[Surface]) {
+    match style_now() {
+        UiStyle::Standard => paint_round(dc, rect, around, corner, surfaces),
+        UiStyle::Pencil => pencil::paint(dc, rect, around, surfaces),
+    }
+}
+
+/// [`paint`] in the standard style.
+pub(super) fn paint_round(
+    dc: HDC,
+    rect: RECT,
+    around: COLORREF,
+    corner: i32,
+    surfaces: &[Surface],
+) {
     let color = |x: i32, y: i32| {
         let (x, y) = (real(x) + 0.5, real(y) + 0.5);
         surfaces.iter().fold(around, |below, s| s.over(below, x, y))

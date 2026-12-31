@@ -19,6 +19,7 @@ use crate::domain::language::UiLanguage;
 use crate::domain::launcher::LauncherBoard;
 use crate::domain::macro_catalog::MacroCatalog;
 use crate::domain::settings::UserSettings;
+use crate::domain::ui_style::UiStyle;
 
 /// Name of the settings file.
 pub const SETTINGS_FILE: &str = "settings.toml";
@@ -150,15 +151,18 @@ impl<F: FileOps> FileStore<F> {
         }
     }
 
-    /// Language of the interface in the settings file, for a process that shows a window but
-    /// does not own the data: a damaged file is left to OKey, nothing is written.
-    pub fn language(&self) -> UiLanguage {
+    /// Language and look of the interface in the settings file, for a process that shows a window
+    /// but does not own the data: a damaged file is left to OKey, nothing is written.
+    pub fn appearance(&self) -> (UiLanguage, UiStyle) {
         let Some(path) = self.dir.as_ref().map(|d| d.join(SETTINGS_FILE)) else {
-            return UiLanguage::default();
+            return Default::default();
         };
         let previous = with_suffix(&path, ".bak");
         let read = |path: &PathBuf| match self.read(path, MAX_FILE_BYTES, decode_settings) {
-            Read::Good(settings) => Some(settings.value.effective_language()),
+            Read::Good(settings) => {
+                let settings = settings.value;
+                Some((settings.effective_language(), settings.style))
+            }
             _ => None,
         };
         [path, previous].iter().find_map(read).unwrap_or_default()

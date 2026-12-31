@@ -36,6 +36,7 @@ mod net_process;
 mod opener;
 mod own_message;
 mod paint;
+mod pencil;
 mod privacy_system;
 mod quiet_crash;
 mod settings_layout;

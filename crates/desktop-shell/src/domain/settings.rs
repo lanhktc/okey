@@ -10,6 +10,7 @@ use windows_input_integration::domain::options::InputOptions;
 
 use super::floating::{ButtonPosition, FloatingButtonOptions};
 use super::language::UiLanguage;
+use super::ui_style::UiStyle;
 
 /// Everything the user can set.
 ///
@@ -19,6 +20,8 @@ use super::language::UiLanguage;
 pub struct UserSettings {
     /// Interface language; `None` follows Windows.
     pub language: Option<UiLanguage>,
+    /// Look of the button and the windows.
+    pub style: UiStyle,
     /// Input and typing options. `initial_mode` is the user's last own mode.
     pub input: InputOptions,
     /// Floating button.
@@ -116,6 +119,8 @@ pub enum SettingChange {
     RemoveGameException(AppId),
     /// Interface language.
     Language(UiLanguage),
+    /// Look of the button and the windows.
+    Style(UiStyle),
     /// Show the floating button.
     FloatingButton(bool),
     /// Place of the floating button; `None`: the default one.
@@ -170,6 +175,7 @@ impl UserSettings {
                 input.game_exceptions.retain(|a| a != &app);
             }
             SettingChange::Language(v) => next.language = Some(v),
+            SettingChange::Style(v) => next.style = v,
             SettingChange::FloatingButton(v) => next.floating.enabled = v,
             SettingChange::ButtonPosition(v) => next.floating.position = v,
             SettingChange::HideHotkey(v) => next.floating.hide_hotkey = v,
@@ -230,6 +236,7 @@ mod tests {
             SettingChange::AutoEnglishForGames(true),
             SettingChange::AddGameException(app("a.exe")),
             SettingChange::Language(UiLanguage::English),
+            SettingChange::Style(UiStyle::Pencil),
             SettingChange::FloatingButton(false),
             SettingChange::ButtonPosition(Some(ButtonPosition {
                 screen: 1,

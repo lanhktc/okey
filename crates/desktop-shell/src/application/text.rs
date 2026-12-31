@@ -116,6 +116,9 @@ ui_strings! {
     GameExceptionRemove: "&Bỏ" | "Remo&ve";
     GameExceptionInvalid: "Tên file chạy không hợp lệ." | "That is not a valid file name.";
     Language: "&Ngôn ngữ giao diện:" | "Interface &language:";
+    UiStyle: "Kiểu g&iao diện:" | "Loo&k:";
+    UiStyleStandard: "Mặc định" | "Default";
+    UiStylePencil: "Bút chì" | "Pencil";
     DataFolder: "Nơi &lưu cài đặt:" | "Settings are &stored in:";
     DataFolderUnknown: "Không xác định được thư mục lưu; cài đặt chỉ có hiệu lực tới khi thoát OKey." | "The settings folder is unknown; settings last until OKey exits.";
     ResetDefaults: "&Khôi phục mặc định…" | "&Restore defaults…";
@@ -227,6 +230,8 @@ ui_strings! {
     WidgetSettings: "&Cài đặt…" | "&Settings…";
     WidgetHomePage: "Trang GitHub của OKey" | "OKey on GitHub";
     WidgetTextTools: "Chuyển &mã…" | "C&onvert…";
+    WidgetToPencil: "Đổi sang giao diện Bút chì" | "Switch to the Pencil look";
+    WidgetToStandard: "Đổi sang giao diện Mặc định" | "Switch to the Default look";
     WidgetCollapse: "Thu gọ&n" | "&Collapse";
     DatesTitle: "Đổi n&gày" | "Convert a &date";
     DatesMonthPage: "&Bảng lịch" | "C&alendar";

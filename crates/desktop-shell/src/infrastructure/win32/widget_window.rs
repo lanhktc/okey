@@ -20,10 +20,11 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     DestroyWindow, GWL_STYLE, GetClientRect, GetWindowRect, IDC_ARROW, IDCANCEL, IsChild,
     LoadCursorW, PostMessageW, RegisterClassExW, SW_SHOW, SW_SHOWNOACTIVATE, SetForegroundWindow,
     SetWindowLongPtrW, ShowWindow, WA_INACTIVE, WM_ACTIVATE, WM_APP, WM_CAPTURECHANGED, WM_CLOSE,
-    WM_COMMAND, WM_CONTEXTMENU, WM_CTLCOLORSTATIC, WM_DPICHANGED, WM_DRAWITEM, WM_ERASEBKGND,
-    WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_NOTIFY, WM_SETCURSOR, WM_SETFOCUS,
-    WM_SYSCOLORCHANGE, WM_THEMECHANGED, WM_TIMER, WNDCLASSEXW, WS_BORDER, WS_EX_COMPOSITED,
-    WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_GROUP, WS_POPUP, WS_TABSTOP,
+    WM_COMMAND, WM_CONTEXTMENU, WM_CTLCOLOREDIT, WM_CTLCOLORLISTBOX, WM_CTLCOLORSTATIC,
+    WM_DPICHANGED, WM_DRAWITEM, WM_ERASEBKGND, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE,
+    WM_NOTIFY, WM_SETCURSOR, WM_SETFOCUS, WM_SYSCOLORCHANGE, WM_THEMECHANGED, WM_TIMER,
+    WNDCLASSEXW, WS_BORDER, WS_EX_COMPOSITED, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_GROUP, WS_POPUP,
+    WS_TABSTOP,
 };
 
 use super::carry::{self, Release};
@@ -83,6 +84,7 @@ const ID_TEXT_TOOLS: usize = 18;
 const ID_DATES: usize = 19;
 const ID_HOME: usize = 20;
 const ID_ADD: usize = 21;
+const ID_STYLE: usize = 24;
 /// Also what Esc sends.
 #[allow(
     clippy::cast_sign_loss,
@@ -108,6 +110,7 @@ const BESIDE: i32 = 8;
 
 const SETTINGS: ButtonLook = ButtonLook::Action(Some(icon::SETTINGS));
 const TEXT_TOOLS: ButtonLook = ButtonLook::Action(Some(icon::CHARACTERS));
+const STYLE: ButtonLook = ButtonLook::Icon(icon::LOOKS);
 const COLLAPSE: ButtonLook = ButtonLook::Action(Some(icon::COLLAPSE));
 
 thread_local! {
@@ -148,6 +151,8 @@ pub(super) struct WidgetWindow {
     message: HWND,
     settings: HWND,
     text_tools: HWND,
+    /// Changes to the other look.
+    switch_style: HWND,
     collapse: HWND,
     version: HWND,
     shown: Option<WidgetView>,
@@ -245,6 +250,7 @@ impl WidgetWindow {
         let message = create(window, "STATIC", "", 0x0080, 0);
         let settings = button(l.settings, ID_SETTINGS, SETTINGS);
         let text_tools = button(l.text_tools, ID_TEXT_TOOLS, TEXT_TOOLS);
+        let switch_style = button(l.switch_style, ID_STYLE, STYLE);
         let version = version_and_page(view.version, l);
         let version = button(&version, ID_HOME, ButtonLook::Home);
         let collapse = button(l.collapse, ID_COLLAPSE, COLLAPSE);
@@ -262,6 +268,7 @@ impl WidgetWindow {
             message,
             settings,
             text_tools,
+            switch_style,
             collapse,
             version,
             shown: None,
@@ -345,6 +352,7 @@ impl WidgetWindow {
             (self.grid_label, l.shortcuts),
             (self.settings, l.settings),
             (self.text_tools, l.text_tools),
+            (self.switch_style, l.switch_style),
             (self.collapse, l.collapse),
             (self.dates, l.dates),
             (self.message, view.message.as_deref().unwrap_or("")),

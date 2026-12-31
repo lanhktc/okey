@@ -802,6 +802,8 @@ mod widget_drag_tests;
 mod widget_page_tests;
 #[path = "widget_stopwatch_tests.rs"]
 mod widget_stopwatch_tests;
+#[path = "widget_style_tests.rs"]
+mod widget_style_tests;
 #[path = "widget_timer_tests.rs"]
 mod widget_timer_tests;
 

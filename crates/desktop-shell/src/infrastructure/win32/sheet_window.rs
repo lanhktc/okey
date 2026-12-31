@@ -16,9 +16,9 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     HWND_TOP, IDC_ARROW, IDCANCEL, IDOK, IsDialogMessageW, IsIconic, LoadCursorW, LoadIconW, MSG,
     PostMessageW, RegisterClassExW, SW_RESTORE, SW_SHOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
     SWP_SHOWWINDOW, SetForegroundWindow, SetWindowPos, ShowWindow, WM_ACTIVATE, WM_APP, WM_CLOSE,
-    WM_COMMAND, WM_CTLCOLORSTATIC, WM_DPICHANGED, WM_ERASEBKGND, WM_LBUTTONDOWN, WM_NOTIFY,
-    WM_SETCURSOR, WM_SETFOCUS, WNDCLASSEXW, WS_CAPTION, WS_MINIMIZEBOX, WS_SYSMENU, WS_TABSTOP,
-    WS_VSCROLL,
+    WM_COMMAND, WM_CTLCOLOREDIT, WM_CTLCOLORLISTBOX, WM_CTLCOLORSTATIC, WM_DPICHANGED,
+    WM_ERASEBKGND, WM_LBUTTONDOWN, WM_NOTIFY, WM_SETCURSOR, WM_SETFOCUS, WNDCLASSEXW, WS_CAPTION,
+    WS_MINIMIZEBOX, WS_SYSMENU, WS_TABSTOP, WS_VSCROLL,
 };
 
 use super::controls::{
@@ -177,6 +177,11 @@ impl SheetWindow {
 
     pub(super) fn handle(&self) -> HWND {
         self.window
+    }
+
+    /// The user chose another look.
+    pub(super) fn style_changed(&self) {
+        self.theme.redraw_all();
     }
 
     /// Creates the controls in Tab order.
@@ -456,6 +461,9 @@ unsafe extern "system" fn window_proc(
     match message {
         WM_ERASEBKGND if theme::draws_ground(window, wparam) => 1,
         WM_LBUTTONDOWN if theme::frame_clicked(window, lparam) => 0,
+        WM_CTLCOLOREDIT | WM_CTLCOLORLISTBOX => theme::colors_field(window, wparam)
+            // SAFETY: default handling with the arguments received.
+            .unwrap_or_else(|| unsafe { DefWindowProcW(window, message, wparam, lparam) }),
         WM_CTLCOLORSTATIC => theme::colors_text(window, wparam, lparam)
             // SAFETY: default handling with the arguments received.
             .unwrap_or_else(|| unsafe { DefWindowProcW(window, message, wparam, lparam) }),

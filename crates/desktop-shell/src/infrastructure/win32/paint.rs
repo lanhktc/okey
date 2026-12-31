@@ -10,7 +10,32 @@ use windows_sys::Win32::Graphics::Gdi::{
 use windows_sys::Win32::UI::Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW};
 use windows_sys::Win32::UI::WindowsAndMessaging::{SPI_GETHIGHCONTRAST, SystemParametersInfoW};
 
-use super::wide;
+use std::cell::Cell;
+
+use super::{pencil, wide};
+use crate::domain::ui_style::UiStyle;
+
+thread_local! {
+    /// The look the user chose, for every window of this thread.
+    ///
+    /// WHY not asked from the host: Windows can ask for painting while the host is busy.
+    static STYLE: Cell<UiStyle> = const { Cell::new(UiStyle::Standard) };
+}
+
+/// From now on this thread paints in this style; `true` when that is another one than before.
+/// What is on the screen has to be painted again by the caller.
+pub(super) fn use_style(style: UiStyle) -> bool {
+    STYLE.replace(style) != style
+}
+
+/// The style in effect: high contrast of Windows goes before what the user chose in OKey.
+pub(super) fn style_now() -> UiStyle {
+    if is_high_contrast() {
+        UiStyle::Standard
+    } else {
+        STYLE.get()
+    }
+}
 
 /// Points looked at in each direction of a pixel on a round corner.
 const SAMPLES: i32 = 4;
@@ -46,12 +71,18 @@ pub(super) struct Colors {
     pub(super) track: COLORREF,
     /// Whether surfaces have shadows; without them they have edges.
     pub(super) shadows: bool,
-    /// What is chosen, and icons: the blue of the logo.
+    /// Background of something on a card while it is pressed.
+    pub(super) held: COLORREF,
+    /// Icons and what stands out as text: the blue of the logo in the standard look.
     pub(super) accent: COLORREF,
+    /// Background of what is chosen.
+    pub(super) chosen: COLORREF,
     /// The same while pressed.
     pub(super) deep: COLORREF,
-    /// Text on it.
-    pub(super) on_accent: COLORREF,
+    /// The same when it cannot be used now.
+    pub(super) chosen_off: COLORREF,
+    /// Text on all three.
+    pub(super) on_chosen: COLORREF,
     /// Sundays.
     pub(super) sunday: COLORREF,
     /// Something the user should notice, and the ground below it.
@@ -59,9 +90,48 @@ pub(super) struct Colors {
 }
 
 impl Colors {
-    /// Colors in effect: those of OKey, or of the user when Windows shows high contrast.
+    /// Colors in effect: those of the chosen look, or of the user when Windows shows high
+    /// contrast.
     pub(super) fn now() -> Self {
-        Self::of(is_high_contrast())
+        if is_high_contrast() {
+            return Self::of(true);
+        }
+        Self::of_style(STYLE.get())
+    }
+
+    /// Colors of a look, also of one that is not in effect.
+    pub(super) fn of_style(style: UiStyle) -> Self {
+        match style {
+            UiStyle::Standard => Self::of(false),
+            UiStyle::Pencil => Self::of_the_pencil(),
+        }
+    }
+
+    /// Light brown paper and a pencil; every text on it has a contrast of 4.5 or more.
+    fn of_the_pencil() -> Self {
+        let (ink, accent) = (rgb(0x2C, 0x22, 0x18), rgb(0x85, 0x55, 0x1B));
+        let (quiet, red) = (rgb(0x64, 0x52, 0x3D), rgb(0xB0, 0x2A, 0x1C));
+        Self {
+            face: rgb(0xF2, 0xE8, 0xD3),
+            paper: rgb(0xFC, 0xF7, 0xEA),
+            lit: rgb(0xF8, 0xEE, 0xD6),
+            ink,
+            quiet,
+            on_face: quiet,
+            off: rgb(0x78, 0x66, 0x4F),
+            line: pencil::PEN,
+            soft: pencil::SOFT_PEN,
+            track: rgb(0xEF, 0xDF, 0xBE),
+            shadows: true,
+            held: rgb(0xE6, 0xD2, 0xA8),
+            accent,
+            chosen: pencil::CHOSEN,
+            deep: pencil::CHOSEN_DEEP,
+            chosen_off: rgb(0xE9, 0xDC, 0xC0),
+            on_chosen: ink,
+            sunday: red,
+            notice: (red, rgb(0xFB, 0xE9, 0xDC)),
+        }
     }
 
     fn of(high_contrast: bool) -> Self {
@@ -86,9 +156,12 @@ impl Colors {
                 soft: ink,
                 track: paper,
                 shadows: false,
+                held: ink,
                 accent,
+                chosen: accent,
                 deep: accent,
-                on_accent: system(COLOR_HIGHLIGHTTEXT),
+                chosen_off: system(COLOR_GRAYTEXT),
+                on_chosen: system(COLOR_HIGHLIGHTTEXT),
                 sunday: ink,
                 notice: (ink, paper),
             };
@@ -105,9 +178,12 @@ impl Colors {
             soft: rgb(0xD3, 0xDD, 0xEA),
             track: rgb(0xE0, 0xE8, 0xF2),
             shadows: true,
+            held: rgb(0xD3, 0xDD, 0xEA),
             accent: rgb(0x15, 0x65, 0xC0),
+            chosen: rgb(0x15, 0x65, 0xC0),
             deep: rgb(0x0D, 0x47, 0xA1),
-            on_accent: rgb(0xFF, 0xFF, 0xFF),
+            chosen_off: rgb(0x8A, 0x8A, 0x8A),
+            on_chosen: rgb(0xFF, 0xFF, 0xFF),
             sunday: rgb(0xC6, 0x28, 0x28),
             notice: (rgb(0xA8, 0x46, 0x08), rgb(0xFF, 0xF4, 0xE0)),
         }
@@ -286,9 +362,12 @@ mod tests {
             c.line,
             c.soft,
             c.track,
+            c.held,
             c.accent,
+            c.chosen,
+            c.chosen_off,
             c.deep,
-            c.on_accent,
+            c.on_chosen,
         ] {
             assert!(system.contains(&color), "{color:06x}");
         }

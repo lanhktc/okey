@@ -18,9 +18,9 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     LBS_NOINTEGRALHEIGHT, LBS_NOTIFY, LBS_OWNERDRAWFIXED, LoadCursorW, LoadIconW, MSG,
     PostMessageW, RegisterClassExW, SW_RESTORE, SW_SHOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
     SetForegroundWindow, SetWindowPos, ShowWindow, WM_ACTIVATE, WM_APP, WM_CLOSE, WM_COMMAND,
-    WM_CTLCOLORSTATIC, WM_DPICHANGED, WM_DRAWITEM, WM_ERASEBKGND, WM_LBUTTONDOWN, WM_NOTIFY,
-    WM_SETCURSOR, WM_SETFOCUS, WNDCLASSEXW, WS_CAPTION, WS_EX_COMPOSITED, WS_GROUP, WS_MINIMIZEBOX,
-    WS_SYSMENU, WS_TABSTOP,
+    WM_CTLCOLOREDIT, WM_CTLCOLORLISTBOX, WM_CTLCOLORSTATIC, WM_DPICHANGED, WM_DRAWITEM,
+    WM_ERASEBKGND, WM_LBUTTONDOWN, WM_NOTIFY, WM_SETCURSOR, WM_SETFOCUS, WNDCLASSEXW, WS_CAPTION,
+    WS_EX_COMPOSITED, WS_GROUP, WS_MINIMIZEBOX, WS_SYSMENU, WS_TABSTOP,
 };
 
 use super::controls::{
@@ -231,6 +231,11 @@ impl SettingsWindow {
 
     pub(super) fn handle(&self) -> HWND {
         self.window
+    }
+
+    /// The user chose another look.
+    pub(super) fn style_changed(&self) {
+        self.theme.redraw_all();
     }
 
     /// Makes the window visible, in front, with the keyboard focus.
@@ -688,6 +693,9 @@ unsafe extern "system" fn window_proc(
         WM_SETCURSOR if theme::sets_cursor(window, wparam) => 1,
         WM_NOTIFY => theme::paints(window, lparam).unwrap_or(0),
         WM_DRAWITEM => LRESULT::from(theme::draws_item(window, lparam)),
+        WM_CTLCOLOREDIT | WM_CTLCOLORLISTBOX => theme::colors_field(window, wparam)
+            // SAFETY: default handling with the arguments received.
+            .unwrap_or_else(|| unsafe { DefWindowProcW(window, message, wparam, lparam) }),
         WM_CTLCOLORSTATIC => theme::colors_text(window, wparam, lparam)
             // SAFETY: default handling with the arguments received.
             .unwrap_or_else(|| unsafe { DefWindowProcW(window, message, wparam, lparam) }),

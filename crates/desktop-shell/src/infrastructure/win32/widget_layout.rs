@@ -36,6 +36,7 @@ impl WidgetWindow {
             self.message,
             self.settings,
             self.text_tools,
+            self.switch_style,
             self.collapse,
             self.version,
             self.dates,
@@ -122,12 +123,18 @@ impl WidgetWindow {
             under
         };
         let bottom = client.bottom - s(MARGIN) - s(LINE);
-        let two = [(self.settings, SETTINGS), (self.text_tools, TEXT_TOOLS)];
-        let end = self.row(&two, left, bottom, s(GAP));
+        let first = [
+            (self.settings, SETTINGS),
+            (self.text_tools, TEXT_TOOLS),
+            (self.switch_style, STYLE),
+        ];
+        let end = self.row(&first, left, bottom, s(GAP));
         let collapse = self.theme.width(&text_of(self.collapse), COLLAPSE);
         self.row(&[(self.collapse, COLLAPSE)], right - collapse, bottom, 0);
-        // In the middle of the room between the buttons.
-        let room = (right - collapse - end).max(0);
+        // In the middle of the room between the buttons, clear of their shadows.
+        let shadow = s(theme::SHADOW_SIDE);
+        let end = end + shadow;
+        let room = (right - collapse - shadow - end).max(0);
         let width = self.theme.width(&text_of(self.version), ButtonLook::Home);
         let width = width.min(room);
         let free = Area {
@@ -156,6 +163,12 @@ impl WidgetWindow {
         // In high contrast Windows draws the buttons, which then need room for their texts.
         self.tell_time();
         self.layout();
+    }
+
+    /// The user chose another look.
+    pub(in super::super) fn style_changed(&mut self) {
+        self.colors_changed();
+        self.theme.redraw_all();
     }
 
     /// The widget moved to a screen with another DPI, or its scale changed.

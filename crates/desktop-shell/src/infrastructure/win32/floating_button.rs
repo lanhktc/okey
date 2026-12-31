@@ -27,11 +27,12 @@ use windows_sys::core::BOOL;
 use super::carry::{self, Release};
 use super::controls::{Font, cursor, set_text, text_width};
 use super::layered::{drawn_on_black, show_picture};
-use super::paint::{Panel, draw_text, panel, rgb};
+use super::paint::{Colors, Panel, draw_text, panel, rgb, style_now};
 use super::{host, wide};
 use crate::application::shell::ButtonView;
 use crate::domain::floating::{ButtonPlace, LABEL_HEIGHT, Screen, place_labelled};
 use crate::domain::tray::{TrayGlyph, TypingLabel};
+use crate::domain::ui_style::UiStyle;
 use crate::infrastructure::icon_raster::rasterize_button;
 
 /// Window class.
@@ -90,7 +91,8 @@ pub(super) struct FloatingButton {
     window: HWND,
     /// Tests keep every window invisible.
     may_appear: bool,
-    shown: Option<(ButtonView, ButtonPlace)>,
+    /// What is on the screen, and the look it was painted in.
+    shown: Option<(ButtonView, ButtonPlace, UiStyle)>,
 }
 
 fn register_class() {
@@ -153,7 +155,7 @@ impl FloatingButton {
 
     /// Area of the button on the screen, while it shows.
     pub(super) fn area(&self) -> Option<RECT> {
-        let visible = self.shown.as_ref().is_some_and(|(v, _)| v.visible);
+        let visible = self.shown.as_ref().is_some_and(|(v, ..)| v.visible);
         let mut rect = RECT::default();
         // SAFETY: `rect` is valid for writes; valid window.
         (visible && unsafe { GetWindowRect(self.window, &mut rect) } != 0).then_some(rect)
@@ -166,23 +168,29 @@ impl FloatingButton {
         let Some(place) = place_labelled(view.position, &screens(), view.label.is_some()) else {
             return;
         };
+        let style = style_now();
         let old = self.shown.as_ref();
         // Dropped outside a screen, the button has the same place to go back to as before: the
         // real position counts, not the remembered one.
         let at_place = dragging || corner(self.window) == (place.x, place.y);
-        if at_place && old.is_some_and(|(v, p)| *v == view && *p == place) {
+        if at_place && old.is_some_and(|(v, p, s)| *v == view && *p == place && *s == style) {
             return;
         }
-        let repaint = old.is_none_or(|(v, p)| {
-            v.glyph != view.glyph
+        let repaint = old.is_none_or(|(v, p, s)| {
+            *s != style
+                || v.glyph != view.glyph
                 || v.label != view.label
                 || (p.side, p.dpi) != (place.side, place.dpi)
         });
-        let was_visible = old.is_some_and(|(v, _)| v.visible);
+        let was_visible = old.is_some_and(|(v, ..)| v.visible);
         set_text(self.window, &view.name);
         if repaint {
             let size = (place.side, place.height());
-            show_picture(self.window, &picture(view.glyph, view.label, place), size);
+            show_picture(
+                self.window,
+                &picture(view.glyph, view.label, place, style),
+                size,
+            );
         }
         // SAFETY: valid window of this thread; every call keeps it from being activated.
         unsafe {
@@ -205,7 +213,7 @@ impl FloatingButton {
                 ShowWindow(self.window, command);
             }
         }
-        self.shown = Some((view, place));
+        self.shown = Some((view, place, style));
     }
 }
 
@@ -218,13 +226,18 @@ impl Drop for FloatingButton {
 
 /// The button with its label: `side` pixels wide, [`ButtonPlace::height`] high, with
 /// premultiplied alpha.
-fn picture(glyph: TrayGlyph, label: Option<TypingLabel>, place: ButtonPlace) -> Vec<u32> {
+fn picture(
+    glyph: TrayGlyph,
+    label: Option<TypingLabel>,
+    place: ButtonPlace,
+    style: UiStyle,
+) -> Vec<u32> {
     let size = u32::try_from(place.side).unwrap_or(0);
-    let mut pixels = rasterize_button(glyph, size);
+    let mut pixels = rasterize_button(glyph, size, style);
     if let Some(label) = label {
         let (width, height) = (place.side, place.height());
         pixels.resize(usize::try_from(width * height).unwrap_or(0), 0);
-        for (under, over) in pixels.iter_mut().zip(label_pixels(label, place)) {
+        for (under, over) in pixels.iter_mut().zip(label_pixels(label, place, style)) {
             *under = put_over(*under, over);
         }
     }
@@ -244,14 +257,16 @@ fn put_over(under: u32, over: u32) -> u32 {
 }
 
 /// The label alone, on a transparent picture of the size of the button with its label.
-fn label_pixels(label: TypingLabel, place: ButtonPlace) -> Vec<u32> {
+fn label_pixels(label: TypingLabel, place: ButtonPlace, style: UiStyle) -> Vec<u32> {
     let white = rgb(0xFF, 0xFF, 0xFF);
     // Each stands out from the blue disc and from any window: one color is its edge, the other
     // its surface.
-    let (surface, edge, ink) = if label.is_warning {
-        (rgb(0xC2, 0x4A, 0x00), white, white)
-    } else {
-        (white, rgb(0x15, 0x65, 0xC0), rgb(0x0D, 0x47, 0xA1))
+    let own = Colors::of_style(style);
+    let (surface, edge, ink) = match (style, label.is_warning) {
+        (UiStyle::Standard, true) => (rgb(0xC2, 0x4A, 0x00), white, white),
+        (UiStyle::Standard, false) => (white, own.accent, own.deep),
+        (UiStyle::Pencil, true) => (own.sunday, own.paper, own.paper),
+        (UiStyle::Pencil, false) => (own.paper, own.accent, own.accent),
     };
     let size = (place.side, place.height());
     let shape = Cell::new(RECT::default());

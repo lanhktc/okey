@@ -149,9 +149,15 @@ fn a_label_lies_under_the_sign_and_every_text_fits_at_every_scale() {
     for dpi in [96, 120, 144, 192, 288] {
         let place = place(dpi, true);
         let row_length = usize::try_from(place.side).unwrap();
-        let plain = picture(TrayGlyph::Vietnamese, None, self::place(dpi, false));
+        let plain = picture(
+            TrayGlyph::Vietnamese,
+            None,
+            self::place(dpi, false),
+            UiStyle::Standard,
+        );
         assert_eq!(plain.len(), row_length * row_length);
-        let pictures = LABELS.map(|l| picture(TrayGlyph::Vietnamese, Some(l), place));
+        let pictures =
+            LABELS.map(|l| picture(TrayGlyph::Vietnamese, Some(l), place, UiStyle::Standard));
         for (label, pixels) in LABELS.iter().zip(&pictures) {
             let height = usize::try_from(place.height()).unwrap();
             assert_eq!(pixels.len(), row_length * height);
@@ -232,9 +238,17 @@ fn pictures_of_the_button_for_a_person_to_look_at() {
     let states = LABELS
         .map(|l| (TrayGlyph::Vietnamese, Some(l)))
         .into_iter()
-        .chain([(TrayGlyph::English, None), (TrayGlyph::Unsupported, None)]);
+        .chain([
+            (TrayGlyph::English, None),
+            (TrayGlyph::Unsupported, None),
+            (TrayGlyph::Failed, None),
+        ]);
     let states: Vec<_> = states.collect();
-    for dpi in [96, 192] {
+    let looks = [
+        (UiStyle::Standard, "nut-noi"),
+        (UiStyle::Pencil, "nut-noi-but-chi"),
+    ];
+    for (dpi, (style, name)) in [96, 192].into_iter().flat_map(|d| looks.map(|l| (d, l))) {
         let step = place(dpi, true).height() + length(12, dpi);
         let columns = i32::try_from(states.len()).unwrap();
         let backgrounds = [
@@ -255,7 +269,7 @@ fn pictures_of_the_button_for_a_person_to_look_at() {
                 let under = (background & 0xFF) << 16 | background & 0xFF00 | background >> 16;
                 for (column, (glyph, label)) in (0..).zip(&states) {
                     let place = place(dpi, label.is_some());
-                    let pixels = picture(*glyph, *label, place);
+                    let pixels = picture(*glyph, *label, place, style);
                     for (i, pixel) in (0..).zip(pixels) {
                         let color = put_over(0xFF00_0000 | under, pixel);
                         let color = rgb(
@@ -271,7 +285,7 @@ fn pictures_of_the_button_for_a_person_to_look_at() {
                 }
             }
         });
-        all.keep(&format!("nut-noi-{dpi}"));
+        all.keep(&format!("{name}-{dpi}"));
         let label = RECT {
             left: 0,
             top: 0,
