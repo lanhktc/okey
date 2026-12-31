@@ -11,10 +11,10 @@ use super::language::{Language, Text};
 /// Version of the policy.
 pub const POLICY_VERSION: u32 = 1;
 
-/// Public address of the source code; `None` until there is one (checked before a release).
-/// New versions are released at the same place, so `okey-net.exe` builds its addresses from it:
-/// without one OKey does not connect at all.
-pub const SOURCE_ADDRESS: Option<&str> = None;
+/// Public address of the source code. New versions are released at the same place, so
+/// `okey-net.exe` builds its addresses from it. Copies people have keep asking there: it must
+/// not change. With `None` OKey does not connect at all.
+pub const SOURCE_ADDRESS: Option<&str> = Some("https://github.com/lanhktc/okey");
 
 /// A file OKey writes into its data folder.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -314,19 +314,13 @@ pub fn policy(language: Language) -> Vec<Section> {
             ),
         ],
     });
-    let source = match SOURCE_ADDRESS {
-        Some(address) => format!(
-            "{} {address}",
-            t(
-                "Bạn hoặc người bạn tin tưởng có thể đọc mã nguồn để kiểm lại mọi điều ở đây:",
-                "You or someone you trust can read the source code to check everything said here:",
-            )
-        ),
-        None => t(
-            "OKey là mã nguồn mở theo giấy phép GPL-3.0-or-later, nên mọi điều ở đây đều kiểm lại được.",
-            "OKey is open source under the GPL-3.0-or-later, so everything said here can be checked.",
-        ),
-    };
+    let mut source = t(
+        "OKey là mã nguồn mở theo giấy phép GPL-3.0-or-later, nên mọi điều ở đây đều kiểm lại được.",
+        "OKey is open source under the GPL-3.0-or-later, so everything said here can be checked.",
+    );
+    if let Some(address) = SOURCE_ADDRESS {
+        source.push_str(&format!(" {} {address}", t("Mã nguồn:", "Source code:")));
+    }
     out.push(Section {
         heading: heading("Mã nguồn và thay đổi", "Source code and changes"),
         paragraphs: vec![

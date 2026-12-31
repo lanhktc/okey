@@ -35,14 +35,18 @@ DÙNG
 
 DỮ LIỆU CỦA BẠN
 - Mọi thứ nằm trong thư mục data cạnh okey.exe, mở được bằng Notepad.
-- OKey không ghi lại phím bạn gõ. Bản này chưa tự cập nhật nên không kết nối mạng. Phần kết nối
-  là một chương trình riêng, okey-net.exe: xoá file này thì mọi thứ khác vẫn chạy.
+- OKey không ghi lại phím bạn gõ. OKey chỉ kết nối mạng để tìm và tải bản mới của chính nó: khi
+  bạn bấm, hoặc mỗi ngày một lần nếu bạn tự bật (mặc định tắt). Phần kết nối là một chương trình
+  riêng, okey-net.exe: xoá file này thì OKey không tự cập nhật được, mọi thứ khác vẫn chạy.
   Xem đầy đủ ở Cài đặt, trang Quyền & riêng tư, nút Chính sách riêng tư.
 - Đừng xoá file okey.portable: nhờ nó OKey biết giữ dữ liệu trong thư mục này.
 
 CẬP NHẬT
-Bản này chưa tự cập nhật được. Khi có file ZIP mới: thoát OKey, giải nén đè lên thư mục cũ, rồi
-mở lại okey.exe. Cài đặt và dữ liệu nằm trong thư mục data nên giữ nguyên.
+Bấm phải biểu tượng ở khay, chọn Kiểm tra cập nhật. Có bản mới thì OKey cho xem thay đổi, và chỉ
+tải khi bạn bấm Cập nhật. OKey kiểm chữ ký trước khi thay file; bản mới không chạy ổn thì tự quay
+về bản cũ. Muốn OKey tự kiểm tra mỗi ngày một lần: Cài đặt, trang Quyền & riêng tư.
+Cập nhật bằng tay cũng được: thoát OKey, giải nén file ZIP mới đè lên thư mục cũ, rồi mở lại
+okey.exe. Cách nào thì cài đặt và dữ liệu trong thư mục data cũng giữ nguyên.
 Trang của OKey: https://github.com/lanhktc/okey
 
 CHUYỂN CHỖ
@@ -93,13 +97,18 @@ USE
 
 YOUR DATA
 Everything is in the folder "data" next to okey.exe, readable with Notepad. OKey does not
-record what you type. This version cannot update itself yet, so it does not connect. The part
-for connections is a program of its own, okey-net.exe: without it everything else still works.
+record what you type. It connects only to find and download new versions of itself: when you
+click, or once a day if you switched that on (off at first). The part for connections is a program
+of its own, okey-net.exe: without it OKey cannot update itself, everything else still works.
 Do not delete okey.portable.
 
 UPDATE
-This version cannot update itself yet. When there is a new ZIP: exit OKey, extract it over the
-old folder and start okey.exe again. Your settings and data stay: they are in the folder "data".
+Right-click the icon, Check for updates. If there is a new version, OKey shows what changed and
+downloads it only when you click Update. It checks the signature before it replaces a file, and
+goes back to the old version when the new one does not work. To let OKey check once a day:
+Settings, Permissions & privacy.
+By hand: exit OKey, extract the new ZIP over the old folder and start okey.exe again. Either way
+your settings and data stay: they are in the folder "data".
 The page of OKey: https://github.com/lanhktc/okey
 
 REMOVE

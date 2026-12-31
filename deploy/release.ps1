@@ -7,13 +7,16 @@
 .DESCRIPTION
   Runs after deploy\package.ps1. In between you sign, in your own terminal, with your own key:
 
-    minisign -Sm dist\OKey-<version>-update\okey-update.toml dist\OKey-<version>.sha256 -s <USB>:\okey.key
+    minisign -S -s <folder of your keys>\okey.key -m dist\OKey-<version>-update\okey-update.toml dist\OKey-<version>.sha256
+
+  The key comes before the files: behind them minisign takes no notice of it.
 
   The first one is for updates inside OKey. The second one covers the ZIP, for people who
-  download by hand.
+  download by hand. The key is an Ed25519 key (minisign -G -E): OKey knows no other kind.
 
   This script never asks for the key or its password. It uploads nothing; at the end it says
-  which files belong to the release "v<version>" on GitHub.
+  which files belong to the release on GitHub. Its tag is "v<version>", and it is not marked as
+  a pre-release: OKey asks for the latest release, and GitHub leaves pre-releases out.
 
 .PARAMETER TrialKey
   A public key made for trying this script. The result must not be given to anybody.
@@ -76,3 +79,4 @@ $files = 'okey-update.txt', 'okey.exe', 'okey-net.exe', 'LICENSE.txt', 'THIRD-PA
 $files += "$name-x64.zip", "$name-src.zip", "$name.sha256", "$name.sha256.minisig" | ForEach-Object { Join-Path $root "dist\$_" }
 foreach ($file in $files) { if (-not (Test-Path $file)) { throw "$file is not there" }; Write-Host "  $file" }
 if ($TrialKey) { Write-Host 'TRIAL: do not give these files to anybody.' }
+else { Write-Host "== tag v$version, NOT marked as a pre-release: otherwise nobody is offered this version" }

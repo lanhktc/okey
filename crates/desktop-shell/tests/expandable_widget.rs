@@ -11,6 +11,7 @@ use desktop_shell::application::widget::WidgetInput;
 use desktop_shell::domain::floating::{Block, shifts_inside};
 use desktop_shell::domain::language::UiLanguage;
 use desktop_shell::domain::shortcut::TargetKind;
+use privacy_permissions::domain::policy::SOURCE_ADDRESS;
 use typing_engine::{InputMethod, InputMode};
 use windows_input_integration::domain::context::Fullscreen;
 use windows_input_integration::domain::events::InputEvent;
@@ -187,6 +188,8 @@ fn bam_so_phien_ban_thi_mo_trang_github_mot_lan_cho_moi_lan_bam() {
     let page = home_page().unwrap();
     assert_eq!(page.kind(), TargetKind::WebUrl);
     assert_eq!(page.location(), "https://github.com/lanhktc/okey");
+    // The page people see is the place updates come from.
+    assert_eq!(SOURCE_ADDRESS, Some(page.location()));
 }
 
 #[test]

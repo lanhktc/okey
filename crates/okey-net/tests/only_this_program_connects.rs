@@ -1,5 +1,5 @@
 //! Feature-Test — `okey-net.exe` is linked with the HTTPS library and nothing it has no use
-//! for, no other crate may connect, and without a place of release it does nothing. That
+//! for, no other crate may connect, and a request it does not know leads nowhere. That
 //! `okey.exe` has no network library at all is checked in `crates/okey/tests/linked_libraries.rs`.
 #![cfg(windows)]
 #![allow(
@@ -16,7 +16,6 @@ use std::process::Command;
 
 use privacy_permissions::domain::connection::ConnectionOutcome;
 use privacy_permissions::domain::net_protocol::outcome_of;
-use privacy_permissions::domain::policy::SOURCE_ADDRESS;
 
 /// Everything `okey-net.exe` may be linked with. A new one needs a reason in the review.
 const ALLOWED: [&str; 4] = [
@@ -116,13 +115,5 @@ fn yeu_cau_la_thi_khong_ket_noi_va_khong_dua_ra_gi() {
         &["file", "0.2.0", "..\\okey.exe"],
     ] {
         assert_eq!(run(arguments), (ConnectionOutcome::NotMade, 0));
-    }
-}
-
-#[test]
-fn chua_co_dia_chi_kho_thi_khong_ket_noi_du_duoc_yeu_cau_dung() {
-    // With an address this would connect, which a test must not do.
-    if SOURCE_ADDRESS.is_none() {
-        assert_eq!(run(&["check"]), (ConnectionOutcome::NotMade, 0));
     }
 }

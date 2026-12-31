@@ -25,9 +25,20 @@ pub struct TrustedKey {
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct TrustedKeySet(Vec<TrustedKey>);
 
-/// Keys of the product: text form and whether it counts. Empty until the owner of the project
-/// has made both keys on their own computer; OKey does not connect until then.
-const PRODUCT: &[(&str, KeyState)] = &[];
+/// Keys of the product: text form and whether it counts. Made by the owner of the project on
+/// their own computer. The second one is for the day the first one is lost or stolen.
+const PRODUCT: &[(&str, KeyState)] = &[
+    // 90D2403986652691
+    (
+        "RWSRJmWGOUDSkCLL+ZZEsCm0GYrFi09Vd5TZp4gkojDR0XcN4wFhPT9i",
+        KeyState::Active,
+    ),
+    // C0981A3BB3377191
+    (
+        "RWSRcTezOxqYwHoAE8wFehJ13jik6mgI6ryDPRZhpzJp2ndDTStEr2sL",
+        KeyState::Active,
+    ),
+];
 
 impl TrustedKeySet {
     /// These keys.

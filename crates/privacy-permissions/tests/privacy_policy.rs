@@ -50,7 +50,9 @@ fn chinh_sach_neu_dung_nhung_noi_okey_co_the_ket_noi_va_ai_thay_gi() {
             assert!(text.contains(name));
         }
         assert!(text.contains("okey-net.exe") && text.contains(" IP"));
-        assert!(!text.contains("http"), "no address before there is one");
+        let source = SOURCE_ADDRESS.unwrap();
+        assert!(text.contains(source), "where the source code is");
+        assert_eq!(text.matches("http").count(), 1, "and no other address");
     }
     let text = policy_text(Language::Vietnamese);
     assert!(
@@ -149,7 +151,6 @@ fn chinh_sach_noi_ro_khi_nao_okey_doc_ghi_clipboard_va_khong_luu_noi_dung() {
 }
 
 #[test]
-#[ignore = "chưa có địa chỉ mã nguồn công khai: phải bỏ dòng này và đạt trước khi phát hành (BOLT-packaging)"]
 fn truoc_khi_phat_hanh_chinh_sach_phai_co_dia_chi_ma_nguon() {
     assert!(SOURCE_ADDRESS.is_some_and(|a| a.starts_with("https://")));
 }

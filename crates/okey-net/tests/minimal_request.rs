@@ -11,6 +11,7 @@ use okey_net::address::Address;
 use okey_net::fetch::{Answer, MAX_REDIRECTS, Transport, fetch};
 use privacy_permissions::domain::connection::{ConnectionOutcome, ProgramFile, Version};
 use privacy_permissions::domain::net_protocol::Fetch;
+use privacy_permissions::domain::policy::SOURCE_ADDRESS;
 
 const SOURCE: &str = "https://github.com/someone/okey";
 const FILES: &str = "https://release-assets.githubusercontent.com/x/y?sig=a%2Fb&se=1";
@@ -52,6 +53,24 @@ fn dia_chi_chi_gom_kho_cong_khai_phien_ban_va_ten_file() {
     assert_eq!(
         file.path(),
         "/someone/okey/releases/download/v0.2.0/okey.exe"
+    );
+}
+
+#[test]
+fn ban_phat_hanh_hoi_dung_kho_cua_okey_va_tag_co_chu_v() {
+    // Copies people have keep asking here: another place or another form of the tag would leave
+    // them without updates.
+    let of = |fetch| Address::of_release(SOURCE_ADDRESS.unwrap(), fetch).unwrap();
+    let info = of(Fetch::ReleaseInfo);
+    assert_eq!(info.host().as_str(), "github.com");
+    assert_eq!(
+        info.path(),
+        "/lanhktc/okey/releases/latest/download/okey-update.txt"
+    );
+    let file = Fetch::File(Version::parse("0.4.0").unwrap(), ProgramFile::Okey);
+    assert_eq!(
+        of(file).path(),
+        "/lanhktc/okey/releases/download/v0.4.0/okey.exe"
     );
 }
 

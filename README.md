@@ -92,7 +92,13 @@ Rê chuột lên biểu tượng ở khay để xem lý do.
 
 Chương trình chưa có chữ ký số nên lần đầu Windows có thể hiện "Windows protected your PC"; chỉ chạy tiếp
 khi file lấy từ trang trên. OKey không cần cài đặt hay quyền quản trị, và bản ZIP giữ dữ liệu trong thư mục
-`data` cạnh chương trình. Lên bản mới: thoát OKey, giải nén đè lên thư mục cũ rồi mở lại; cài đặt giữ nguyên.
+`data` cạnh chương trình.
+
+Từ bản 0.4.0, OKey tự cập nhật được: bấm phải biểu tượng ở khay, chọn **Kiểm tra cập nhật**, xem thay đổi rồi
+bấm **Cập nhật**. OKey kiểm chữ ký trước khi thay file. Muốn OKey tự kiểm tra mỗi ngày một lần thì bật ở trang
+Quyền & riêng tư; nó chỉ báo, không tự tải. Với bản 0.3.0 trở về trước, hoặc khi muốn làm bằng tay: thoát OKey,
+giải nén file ZIP mới đè lên thư mục cũ rồi mở lại. Cách nào thì cài đặt cũng giữ nguyên.
+
 Muốn gỡ thì vào Cài đặt, trang Quyền & riêng tư, bấm nút gỡ OKey, rồi xoá thư mục.
 
 ## Dựng từ mã nguồn
@@ -161,7 +167,7 @@ Bộ gõ nào cũng nhận được phím bạn gõ, nên OKey nói rõ mình l�
 - OKey không nhận ra ô mật khẩu bên trong Remote Desktop và ở dấu nhắc của cửa sổ dòng lệnh. Hãy
   chuyển sang tiếng Anh trước khi gõ mật khẩu ở đó.
 - Chưa kiểm trên Windows 10, và chưa kiểm với Word, Excel, Outlook, Teams, Zalo, Slack, Messenger.
-- Chưa tự cập nhật.
+- Bản 0.3.0 trở về trước chưa tự cập nhật được.
 
 ## Báo lỗi và góp ý
 

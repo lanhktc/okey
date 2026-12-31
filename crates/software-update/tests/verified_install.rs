@@ -254,7 +254,6 @@ fn mot_khoa_viet_hai_lan_van_chi_la_mot_khoa() {
 }
 
 #[test]
-#[ignore = "chưa có khoá ký: người dùng tự tạo hai khoá trong Terminal của mình, điền phần công khai vào domain/keys.rs, rồi bỏ dòng này và đạt trước khi phát hành"]
 fn truoc_khi_phat_hanh_phai_co_hai_khoa_that() {
     assert!(TrustedKeySet::product().active() >= 2);
 }
