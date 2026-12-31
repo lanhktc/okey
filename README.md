@@ -7,8 +7,8 @@
 Bộ gõ tiếng Việt cho Windows 10/11 (64-bit), viết bằng Rust: gõ Telex và VNI, nhẹ, mã nguồn mở, và
 chỉ làm những gì bạn cho phép.
 
-> OKey đang trước bản 1.0. Bạn [tải file ZIP để dùng thử](#tải-và-dùng) hoặc
-> [tự dựng từ mã nguồn](#dựng-từ-mã-nguồn).
+> OKey đang trong giai đoạn thử nghiệm, chưa phải bản chính thức. Bạn
+> [tải file ZIP để dùng thử](#tải-và-dùng) hoặc [tự dựng từ mã nguồn](#dựng-từ-mã-nguồn).
 
 <p align="center">
   <img src="docs/images/widget.png" width="420" alt="Widget của OKey: hàng trên cùng có ba nút Việt · Telex, Việt · VNI và Tiếng Anh; bên dưới là một dòng ngày dương, ngày âm, giờ và nút Đổi ngày, rồi lưới lối tắt ứng dụng, thư mục, trang web và ô dấu cộng để thêm">
