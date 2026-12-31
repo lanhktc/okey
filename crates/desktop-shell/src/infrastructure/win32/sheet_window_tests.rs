@@ -34,6 +34,7 @@ fn sheet(language: UiLanguage, reader: bool) -> SheetView {
             (SheetButton::Leave, label(TextKey::SheetSkip)),
             (SheetButton::Policy, label(TextKey::PolicyOpen)),
         ],
+        offers_update: false,
     }
 }
 
@@ -134,6 +135,46 @@ fn what_is_checked_stands_out() {
             // The pencil goes around the box twice, and the mark is dark.
             let enough = if style == pencil { 10 } else { 30 };
             assert!(share > enough, "{style:?}: {share}");
+        }
+    }
+}
+
+#[test]
+fn only_the_button_that_downloads_a_new_version_stands_out() {
+    use crate::domain::ui_style::UiStyle;
+    use crate::infrastructure::win32::paint::{Colors, is_high_contrast, use_style};
+    use crate::infrastructure::win32::test_picture::{area_in, picture_of, use_current_controls};
+    use_current_controls();
+    if is_high_contrast() {
+        return;
+    }
+    for (style, offers_update, name) in [
+        (UiStyle::Standard, true, "cap-nhat-ban-moi"),
+        (UiStyle::Pencil, true, "but-chi-cap-nhat-ban-moi"),
+        // A question about a permission: all answers look alike.
+        (UiStyle::Standard, false, "cap-nhat-cau-hoi"),
+    ] {
+        use_style(style);
+        let label = |key| text(key, UiLanguage::Vietnamese);
+        let view = SheetView {
+            title: "OKey test",
+            parts: vec![SheetPart::Reader("- Ví dụ".to_owned())],
+            buttons: vec![
+                (SheetButton::Allow, label(TextKey::UpdateStart)),
+                (SheetButton::Leave, label(TextKey::UpdateLater)),
+                (SheetButton::Skip, label(TextKey::UpdateSkip)),
+            ],
+            offers_update,
+        };
+        let window = SheetWindow::open(view).unwrap();
+        let picture = picture_of(window.window);
+        picture.keep(name);
+        for (i, button) in window.buttons.iter().enumerate() {
+            let share = picture.share(area_in(window.window, *button), Colors::now().chosen);
+            let stands_out = offers_update && i == 0;
+            // The pencil fills with strokes, not with one color.
+            let enough = if style == UiStyle::Pencil { 10 } else { 25 };
+            assert_eq!(share > enough, stands_out, "{name}, button {i}: {share}");
         }
     }
 }

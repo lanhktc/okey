@@ -73,13 +73,17 @@ fn button_icon(id: FieldId) -> Option<char> {
         FieldId::MacroImport => Some(icon::IMPORT),
         FieldId::MacroExport | FieldId::LogExport => Some(icon::EXPORT),
         FieldId::PolicyOpen => Some(icon::PRIVACY),
+        FieldId::UpdateDaily => Some(icon::DAILY),
         _ => None,
     }
 }
 
 /// Look of the button of a field.
 pub(super) fn button_look(id: FieldId) -> ButtonLook {
-    ButtonLook::Action(button_icon(id))
+    match id {
+        FieldId::UpdateCheck => ButtonLook::Main(icon::UPDATE),
+        _ => ButtonLook::Action(button_icon(id)),
+    }
 }
 
 /// Look of the value number `index` of a choice that shows them all.

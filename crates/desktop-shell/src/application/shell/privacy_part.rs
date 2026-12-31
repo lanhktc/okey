@@ -269,6 +269,7 @@ impl ShellApp {
         let title_of = |kind: PermissionKind| kind.descriptor().title.get(words(language));
         if let Consent::Request(kind) = consent {
             return Some(SheetView {
+                offers_update: false,
                 title: t(TextKey::RequestTitle),
                 parts: vec![SheetPart::Text(title_of(kind).to_owned()), details(kind)],
                 buttons: vec![
@@ -298,6 +299,7 @@ impl ShellApp {
             (TextKey::ReviewTitle, TextKey::SheetCancel)
         };
         Some(SheetView {
+            offers_update: false,
             title: t(title),
             parts,
             buttons: vec![
@@ -393,6 +395,7 @@ impl ShellApp {
     pub fn policy_view(&self) -> Option<SheetView> {
         let language = self.language();
         self.privacy.policy_open.then(|| SheetView {
+            offers_update: false,
             title: text(TextKey::PolicyTitle, language),
             parts: vec![SheetPart::Reader(policy_text(words(language)))],
             buttons: vec![(SheetButton::Leave, text(TextKey::Close, language))],

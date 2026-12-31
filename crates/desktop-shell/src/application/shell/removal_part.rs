@@ -81,6 +81,7 @@ impl ShellApp {
             parts.push(SheetPart::Text(removal_text::folder(dir, language)));
         }
         Some(SheetView {
+            offers_update: false,
             title: text(TextKey::RemoveTitle, language),
             parts,
             buttons: vec![

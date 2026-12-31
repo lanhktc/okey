@@ -68,6 +68,7 @@ impl ShellApp {
         let mut parts: Vec<_> = texts.map(|p| SheetPart::Text(p.to_owned())).collect();
         parts.push(SheetPart::Reader(report));
         Some(SheetView {
+            offers_update: false,
             title: t(TextKey::CrashTitle),
             parts,
             buttons,

@@ -318,3 +318,30 @@ fn another_page_appears_at_once_and_a_window_at_rest_is_not_drawn_again() {
     // SAFETY: plain value.
     assert_eq!(unsafe { IsWindowVisible(window.window) }, 0);
 }
+
+#[test]
+fn checking_for_updates_is_the_one_button_that_stands_out() {
+    use crate::domain::ui_style::UiStyle;
+    use crate::infrastructure::win32::paint::{Colors, is_high_contrast, use_style};
+    use_current_controls();
+    if is_high_contrast() {
+        return;
+    }
+    for style in UiStyle::ALL {
+        use_style(style);
+        // The pencil fills with strokes, not with one color.
+        let enough = if style == UiStyle::Pencil { 10 } else { 25 };
+        let mut found = Vec::new();
+        for page in 0..Page::ALL.len() {
+            let window = SettingsWindow::open(full_view(page, UiLanguage::Vietnamese)).unwrap();
+            let picture = picture_of(window.window);
+            for control in window.fields.iter().filter(|c| c.rest.is_empty()) {
+                let area = area_in(window.window, control.main);
+                if picture.share(area, Colors::now().chosen) > enough {
+                    found.extend(window.field_of(control.main));
+                }
+            }
+        }
+        assert_eq!(found, [FieldId::UpdateCheck], "{style:?}");
+    }
+}

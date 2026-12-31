@@ -24,7 +24,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 use super::controls::{
     Area, all_at_once, create, cursor, place, send, set_check, set_text, work_area,
 };
-use super::theme::{self, ButtonLook, FieldLook, Inside, Look, Theme};
+use super::theme::{self, ButtonLook, FieldLook, Inside, Look, Theme, icon};
 use super::{LOGO, host, wide};
 use crate::application::sheet::{SheetButton, SheetPart, SheetView};
 
@@ -49,6 +49,7 @@ const ID_PART: usize = 100;
 const SS_NOPREFIX: u32 = 0x0080;
 
 const BUTTON: ButtonLook = ButtonLook::Action(None);
+const DOWNLOAD: ButtonLook = ButtonLook::Main(icon::DOWNLOAD);
 
 /// Screens a window can cross in one move.
 const MAX_DPI_STEPS: u32 = 4;
@@ -213,11 +214,20 @@ impl SheetWindow {
         for check in self.check_boxes() {
             self.theme.dress(check, Look::Button(ButtonLook::Check));
         }
-        for button in &self.buttons {
-            // All alike: OKey does not push the user towards one of the answers.
-            self.theme.dress(*button, Look::Button(BUTTON));
+        for (i, button) in self.buttons.iter().enumerate() {
+            self.theme.dress(*button, Look::Button(self.button_look(i)));
         }
         self.apply_font();
+    }
+
+    /// All alike, so that OKey does not push the user towards one of the answers; except where
+    /// the user asked for a new version and there is one.
+    fn button_look(&self, index: usize) -> ButtonLook {
+        if self.shown.offers_update && index == 0 {
+            DOWNLOAD
+        } else {
+            BUTTON
+        }
     }
 
     fn apply_font(&self) {
@@ -377,8 +387,9 @@ impl SheetWindow {
         let top = client.bottom - s(MARGIN) - height;
         self.place_parts(client.right, Some(top - s(MARGIN)));
         let mut x = s(MARGIN);
-        for (window, (_, label)) in self.buttons.iter().zip(&self.shown.buttons) {
-            let width = self.theme.width(label, BUTTON);
+        let buttons = self.buttons.iter().zip(&self.shown.buttons);
+        for (i, (window, (_, label))) in buttons.enumerate() {
+            let width = self.theme.width(label, self.button_look(i));
             let area = Area {
                 x,
                 y: top,

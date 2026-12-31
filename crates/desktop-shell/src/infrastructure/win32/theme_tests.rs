@@ -284,7 +284,9 @@ fn every_icon_exists_in_the_icon_font_of_this_windows() {
         icon::CLOSE,
         icon::COLLAPSE,
         icon::COPY,
+        icon::DAILY,
         icon::DELETE,
+        icon::DOWNLOAD,
         icon::EXPORT,
         icon::IMPORT,
         icon::KEYBOARD,
@@ -294,6 +296,7 @@ fn every_icon_exists_in_the_icon_font_of_this_windows() {
         icon::SAVE,
         icon::SETTINGS,
         icon::SWITCH,
+        icon::UPDATE,
         icon::WINDOWS,
     ];
     let units: Vec<u16> = all.iter().map(|c| u16::try_from(*c).unwrap()).collect();

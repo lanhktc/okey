@@ -64,7 +64,9 @@ pub(super) mod icon {
     pub(in super::super) const CLOSE: char = '\u{E711}';
     pub(in super::super) const CHARACTERS: char = '\u{E8C1}';
     pub(in super::super) const COLLAPSE: char = '\u{E70D}';
+    pub(in super::super) const DAILY: char = '\u{E823}';
     pub(in super::super) const DELETE: char = '\u{E74D}';
+    pub(in super::super) const DOWNLOAD: char = '\u{E896}';
     pub(in super::super) const COPY: char = '\u{E8C8}';
     pub(in super::super) const EARLIER: char = '\u{E76B}';
     pub(in super::super) const EXPORT: char = '\u{EDE1}';
@@ -85,6 +87,7 @@ pub(super) mod icon {
     pub(in super::super) const STOP: char = '\u{E71A}';
     pub(in super::super) const STOPWATCH: char = '\u{E916}';
     pub(in super::super) const SWITCH: char = '\u{E8AB}';
+    pub(in super::super) const UPDATE: char = '\u{E895}';
     pub(in super::super) const WINDOWS: char = '\u{E7C4}';
 }
 

@@ -42,4 +42,7 @@ pub struct SheetView {
     pub parts: Vec<SheetPart>,
     /// Buttons from left to right, with their labels.
     pub buttons: Vec<(SheetButton, &'static str)>,
+    /// The first button downloads the new version this window tells about, and stands out.
+    /// WHY never elsewhere: OKey does not push the user towards one answer to a question.
+    pub offers_update: bool,
 }

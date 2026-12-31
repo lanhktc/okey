@@ -411,6 +411,7 @@ impl ShellApp {
             });
         }
         Some(SheetView {
+            offers_update: false,
             title: text(TextKey::ImportTitle, language),
             parts,
             buttons: vec![

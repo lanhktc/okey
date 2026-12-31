@@ -311,6 +311,7 @@ impl ShellApp {
         let t = |key| text(key, language);
         let title = t(TextKey::UpdateTitle);
         let simple = |message: String, button| SheetView {
+            offers_update: false,
             title,
             parts: vec![SheetPart::Text(message)],
             buttons: vec![(SheetButton::Leave, t(button))],
@@ -319,6 +320,7 @@ impl ShellApp {
             Showing::Offer => {
                 let release = self.updates.center.offer()?;
                 SheetView {
+                    offers_update: true,
                     title,
                     parts: vec![
                         SheetPart::Text(update_text::offer(release, current, language)),
