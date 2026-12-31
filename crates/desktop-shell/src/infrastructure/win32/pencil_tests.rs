@@ -6,17 +6,11 @@ use crate::infrastructure::win32::paint::Colors;
 use crate::infrastructure::win32::surface::{Lift, Shape};
 use crate::infrastructure::win32::test_picture::{Picture, drawn};
 
-const REST: Lift = Lift {
-    down: 1.0,
-    blur: 2.0,
-    strength: 0.3,
-};
-
 fn colors() -> Colors {
     Colors::of_style(UiStyle::Pencil)
 }
 
-/// A surface as a button has it at this DPI: with room for a shadow around it.
+/// A surface as a button has it at this DPI: with room around it.
 fn button(dpi: i32, fill: COLORREF) -> (RECT, Surface) {
     let at = |length: i32| length * dpi / 96;
     let rect = RECT {
@@ -35,7 +29,7 @@ fn button(dpi: i32, fill: COLORREF) -> (RECT, Surface) {
         shape: Shape::of(seen, at(8)),
         fill,
         border: None,
-        lift: Some(REST),
+        lift: Some(Lift::Resting),
     };
     (rect, surface)
 }
@@ -74,7 +68,7 @@ fn the_same_thing_drawn_again_looks_the_same_wherever_it_is() {
                 shape: Shape::of(seen, 8),
                 fill: colors().paper,
                 border: None,
-                lift: Some(REST),
+                lift: Some(Lift::Resting),
             };
             paint(dc, place, colors().face, &[surface]);
         })
@@ -178,7 +172,7 @@ fn something_too_small_for_lines_is_painted_too() {
             shape: Shape::of(rect, 8),
             fill: CHOSEN,
             border: None,
-            lift: Some(REST),
+            lift: Some(Lift::Resting),
         };
         let picture = drawn(41, 41, |dc| paint(dc, rect, colors().face, &[surface]));
         assert_eq!(picture.at(40, 40), 0, "nothing outside");

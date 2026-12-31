@@ -6,13 +6,13 @@ use windows_sys::Win32::Graphics::Gdi::{HDC, InvalidateRect, RectVisible};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::SetFocus;
 use windows_sys::Win32::UI::WindowsAndMessaging::GetClientRect;
 
-use super::{Fonts, INNER_RADIUS, Look, RADIUS, SHADOW_SIDE, Theme, inner_of};
-use crate::infrastructure::win32::controls::{Area, Font, is_enabled, place};
+use super::{BESIDE_BUTTON, Fonts, INNER_RADIUS, Look, RADIUS, Theme, inner_of};
+use crate::infrastructure::win32::controls::{Area, is_enabled, place};
 use crate::infrastructure::win32::paint::{Colors, fill};
 use crate::infrastructure::win32::surface::{self, Lift, Shape, Surface};
 
-/// Room a control keeps around what is seen of it, for its shadow: at the sides, above, below.
-const SHADOW_ROOM: (i32, i32, i32) = (SHADOW_SIDE, 1, 3);
+/// Room a control keeps around what is seen of it, for lines past its corners: at the sides, above, below.
+const AROUND: (i32, i32, i32) = (BESIDE_BUTTON, 1, 3);
 
 /// Frame around a text or a list. The control itself has none: the window draws it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,7 +21,7 @@ pub(in super::super) enum FieldLook {
     Input,
     /// To read and copy only.
     ReadOnly,
-    /// A list: a surface with a shadow.
+    /// A list: a white card.
     Card,
     /// A white card with other controls on it, frames and all; `true` while something is
     /// dragged over it.
@@ -54,15 +54,15 @@ thread_local! {
 impl Theme {
     /// Draws the ground again where a frame is or was.
     fn redraw(&self, frame: RECT) {
-        let area = with_shadow(frame, |l| self.font.scale(l));
+        let area = with_room(frame, |l| self.font.scale(l));
         // SAFETY: valid window; `area` is read during the call.
         unsafe { InvalidateRect(self.window, &area, 1) };
     }
 
-    /// Puts a button where it is seen at `area`; the control is larger by its shadow. The same
+    /// Puts a button where it is seen at `area`; the control is larger by the room around it. The same
     /// for the board, and for a group around buttons.
     pub(in super::super) fn place_button(&self, control: HWND, area: Area) {
-        let area = with_shadow(rect_of(area), |l| self.font.scale(l));
+        let area = with_room(rect_of(area), |l| self.font.scale(l));
         place(control, area_of(area));
     }
 
@@ -146,9 +146,9 @@ fn area_of(rect: RECT) -> Area {
     }
 }
 
-/// What is seen at `rect` together with its shadow.
-fn with_shadow(rect: RECT, s: impl Fn(i32) -> i32) -> RECT {
-    let (side, above, below) = SHADOW_ROOM;
+/// What is seen at `rect` together with the room around it.
+fn with_room(rect: RECT, s: impl Fn(i32) -> i32) -> RECT {
+    let (side, above, below) = AROUND;
     RECT {
         left: rect.left - s(side),
         top: rect.top - s(above),
@@ -158,8 +158,8 @@ fn with_shadow(rect: RECT, s: impl Fn(i32) -> i32) -> RECT {
 }
 
 /// The way back.
-pub(super) fn without_shadow(rect: RECT, s: impl Fn(i32) -> i32) -> RECT {
-    let (side, above, below) = SHADOW_ROOM;
+pub(super) fn without_room(rect: RECT, s: impl Fn(i32) -> i32) -> RECT {
+    let (side, above, below) = AROUND;
     RECT {
         left: rect.left + s(side),
         top: rect.top + s(above),
@@ -168,37 +168,14 @@ pub(super) fn without_shadow(rect: RECT, s: impl Fn(i32) -> i32) -> RECT {
     }
 }
 
-/// Shadow of a surface at rest, scaled by `scale`. It ends inside of [`SHADOW_ROOM`].
-pub(super) fn resting(scale: f32) -> Lift {
-    Lift {
-        down: scale,
-        blur: 2.0 * scale,
-        strength: 0.30,
-    }
-}
-
-/// Under the mouse it seems to come nearer.
-pub(super) fn raised(scale: f32) -> Lift {
-    Lift {
-        strength: 0.55,
-        ..resting(scale)
-    }
-}
-
-/// Pixels for one length at 96 DPI.
-#[allow(clippy::cast_precision_loss, reason = "a small number")]
-pub(super) fn scale_of(font: &Font) -> f32 {
-    font.dpi() as f32 / 96.0
-}
-
-/// A white surface: with a shadow, or in high contrast with an edge.
-pub(super) fn card(rect: RECT, colors: Colors, fonts: &Fonts, lift: Lift) -> Surface {
+/// A white surface with an edge.
+pub(super) fn card(rect: RECT, colors: Colors, fonts: &Fonts) -> Surface {
     let s = |length| fonts.bold.scale(length);
     Surface {
         shape: Shape::of(rect, s(RADIUS)),
         fill: colors.paper,
-        border: (!colors.shadows).then_some((colors.line, s(1).max(1))),
-        lift: colors.shadows.then_some(lift),
+        border: colors.card_edge().map(|e| (e, s(1).max(1))),
+        lift: colors.lift(Lift::Resting),
     }
 }
 
@@ -231,15 +208,13 @@ pub(in super::super) fn draws_ground(window: HWND, dc: WPARAM) -> bool {
         let surface = match look {
             FieldLook::Input => edge(colors.line, colors.paper),
             FieldLook::ReadOnly => edge(colors.soft, colors.face),
-            FieldLook::Card | FieldLook::Ground(false) => {
-                card(*rect, colors, &fonts, resting(scale_of(&fonts.bold)))
-            }
+            FieldLook::Card | FieldLook::Ground(false) => card(*rect, colors, &fonts),
             FieldLook::Ground(true) => Surface {
                 border: Some((colors.accent, s(3))),
-                ..card(*rect, colors, &fonts, resting(scale_of(&fonts.bold)))
+                ..card(*rect, colors, &fonts)
             },
         };
-        let whole = with_shadow(*rect, s);
+        let whole = with_room(*rect, s);
         // WHY: a button that is painted asks for the ground below it, and a frame elsewhere
         // costs thousands of pixels each time.
         // SAFETY: valid device context; `whole` is read during the call.

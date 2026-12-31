@@ -215,3 +215,35 @@ fn the_widget_drawn_with_a_pencil() {
     keep("widget-7-bam-gio");
     test_api::finish();
 }
+
+/// Kept for a person to look at: the same pages in the standard look.
+#[test]
+fn the_widget_in_the_standard_look() {
+    use_current_controls();
+    let r = running("OkeyStyleTest6");
+    let widget = open_widget(&r);
+    if is_high_contrast() {
+        test_api::finish();
+        return;
+    }
+    let colors = Colors::now();
+    let keep = |name: &str| {
+        let picture = picture_of(widget);
+        picture.keep(&format!("mac-dinh-{name}"));
+        let telex = area_in(widget, item(widget, TELEX));
+        assert!(picture.share(telex, colors.chosen) > 50, "{name}");
+        // The buttons of the last row are blocks on the ground, without anything around them.
+        let button = area_in(widget, item(widget, SETTINGS));
+        let middle = (button.top + button.bottom) / 2;
+        assert_eq!(picture.at(button.left + 5, middle), colors.button[0]);
+        assert_eq!(picture.at(button.left + 1, middle), colors.face);
+    };
+    keep("widget-1-loi-tat");
+    test_api::with_app(|app| app.widget_used(WidgetInput::Month(MonthInput::Open(now().time))));
+    pump();
+    keep("widget-2-lich");
+    test_api::with_app(|app| app.widget_used(WidgetInput::Timer(TimerInput::Open)));
+    pump();
+    keep("widget-3-hen-gio");
+    test_api::finish();
+}

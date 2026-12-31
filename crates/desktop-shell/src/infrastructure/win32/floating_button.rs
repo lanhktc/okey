@@ -264,7 +264,7 @@ fn label_pixels(label: TypingLabel, place: ButtonPlace, style: UiStyle) -> Vec<u
     let own = Colors::of_style(style);
     let (surface, edge, ink) = match (style, label.is_warning) {
         (UiStyle::Standard, true) => (rgb(0xC2, 0x4A, 0x00), white, white),
-        (UiStyle::Standard, false) => (white, own.accent, own.deep),
+        (UiStyle::Standard, false) => (white, own.accent, own.accent),
         (UiStyle::Pencil, true) => (own.sunday, own.paper, own.paper),
         (UiStyle::Pencil, false) => (own.paper, own.accent, own.accent),
     };

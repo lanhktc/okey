@@ -215,9 +215,9 @@ fn the_stopwatch_as_windows_paints_it() {
     let picture = picture_of(widget);
     picture.keep("widget-16-bam-gio");
     let go = area_in(widget, item(widget, GO));
-    assert!(picture.share(go, colors.accent) > 50, "the thing to do");
+    assert!(picture.share(go, colors.chosen) > 50, "the thing to do");
     let chosen = area_in(widget, item(widget, STOPWATCH));
-    assert!(picture.share(chosen, colors.accent) > 50, "the half shown");
+    assert!(picture.share(chosen, colors.chosen) > 50, "the half shown");
     // One hour, twelve minutes and a little.
     let now = system::now();
     let later = Now {
@@ -444,15 +444,15 @@ fn a_list_of_sessions_as_windows_paints_it() {
         left: list.left + 6,
         right: list.right - 6,
     };
-    assert!(picture.share(row(1), colors.accent) > 50, "the chosen one");
+    assert!(picture.share(row(1), colors.chosen) > 50, "the chosen one");
     for other in [0, 2] {
-        assert!(picture.share(row(other), colors.paper) > 50);
+        assert!(picture.share(row(other), colors.button[0]) > 50);
         // The icon, and a name.
         let icon = RECT {
             right: list.left + 36,
             ..row(other)
         };
-        assert!(picture.share(icon, colors.paper) < 100, "row {other}");
+        assert!(picture.share(icon, colors.button[0]) < 100, "row {other}");
     }
     timer(TimerInput::Add(ago(65_000)));
     timer(TimerInput::Add(ago(9_000)));

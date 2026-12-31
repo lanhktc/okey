@@ -175,8 +175,8 @@ fn drawn_button(glyph: TrayGlyph, size: u32) -> Vec<u32> {
 /// A white sign on a solid disc with a light edge, so it stands out on any background.
 fn solid_button(glyph: TrayGlyph, size: u32) -> Vec<u32> {
     let tile_color = match glyph {
-        TrayGlyph::Vietnamese => 0x0015_65C0,
-        TrayGlyph::English | TrayGlyph::Unsupported => 0x0042_4242,
+        TrayGlyph::Vietnamese => 0x004A_84C0,
+        TrayGlyph::English | TrayGlyph::Unsupported => 0x0066_727F,
         TrayGlyph::Failed => 0x00C2_4A00,
     };
     let (strokes, width) = sign(glyph);

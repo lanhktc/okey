@@ -350,7 +350,7 @@ fn the_widget_shows_what_is_chosen_and_nothing_jumps_when_a_shortcut_is_picked_u
     }
     let picture = picture_of(widget);
     picture.keep("widget-1-trong");
-    let share = |id| picture.share(area_in(widget, item(widget, id)), colors.accent);
+    let share = |id| picture.share(area_in(widget, item(widget, id)), colors.chosen);
     assert!(share(TELEX) > 50, "chosen");
     assert!(share(ENGLISH) < 20 && share(VNI) < 20, "not chosen");
     // What OKey is for comes first and is larger than everything else in the widget.
@@ -360,14 +360,14 @@ fn the_widget_shows_what_is_chosen_and_nothing_jumps_when_a_shortcut_is_picked_u
         assert!(area(id).bottom <= area(DATES).top, "above the dates");
         assert!(height(area(id)) > height(area(SETTINGS)));
     }
-    // Each way to type is a block of its own: white unless chosen, with the ground between.
+    // Each way to type is a block of its own, with the ground between.
     let [telex, vni, english] = [TELEX, VNI, ENGLISH].map(area);
     let middle = (telex.top + telex.bottom) / 2;
     for (a, b) in [(telex, vni), (vni, english)] {
         assert_eq!(picture.at((a.right + b.left) / 2, middle), colors.face);
     }
     for block in [vni, english] {
-        assert_eq!(picture.at(block.left + 12, middle), colors.paper);
+        assert_eq!(picture.at(block.left + 12, middle), colors.button[0]);
     }
     // The card with the dates keeps its round corners behind the button on it.
     let button = area(DATES);

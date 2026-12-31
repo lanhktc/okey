@@ -131,10 +131,10 @@ impl WidgetWindow {
         let end = self.row(&first, left, bottom, s(GAP));
         let collapse = self.theme.width(&text_of(self.collapse), COLLAPSE);
         self.row(&[(self.collapse, COLLAPSE)], right - collapse, bottom, 0);
-        // In the middle of the room between the buttons, clear of their shadows.
-        let shadow = s(theme::SHADOW_SIDE);
-        let end = end + shadow;
-        let room = (right - collapse - shadow - end).max(0);
+        // In the middle of the room between the buttons, clear of the room they keep.
+        let beside = s(theme::BESIDE_BUTTON);
+        let end = end + beside;
+        let room = (right - collapse - beside - end).max(0);
         let width = self.theme.width(&text_of(self.version), ButtonLook::Home);
         let width = width.min(room);
         let free = Area {

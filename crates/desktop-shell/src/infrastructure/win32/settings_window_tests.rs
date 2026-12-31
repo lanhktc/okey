@@ -128,7 +128,7 @@ fn the_open_page_and_the_values_in_effect_stand_out() {
     if is_high_contrast() {
         return;
     }
-    let accent = Colors::now().accent;
+    let chosen = Colors::now().chosen;
     for page in 0..Page::ALL.len() {
         let window = SettingsWindow::open(full_view(page, UiLanguage::Vietnamese)).unwrap();
         let picture = picture_of(window.window);
@@ -142,7 +142,7 @@ fn the_open_page_and_the_values_in_effect_stand_out() {
                 bottom: top + height,
                 ..pages
             };
-            let is_filled = picture.share(entry, accent) > 40;
+            let is_filled = picture.share(entry, chosen) > 40;
             assert_eq!(is_filled, i == page, "entry {i} on page {page}");
         }
         let is_look = |c: &FieldControl| window.field_of(c.main) == Some(FieldId::UiStyle);
@@ -153,7 +153,7 @@ fn the_open_page_and_the_values_in_effect_stand_out() {
                 continue;
             }
             for value in control.values() {
-                let share = picture.share(area_in(window.window, value), accent);
+                let share = picture.share(area_in(window.window, value), chosen);
                 assert_eq!(share > 40, value == control.stop());
             }
             let values: Vec<_> = control.values().collect();

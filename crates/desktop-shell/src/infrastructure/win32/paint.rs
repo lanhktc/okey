@@ -12,6 +12,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{SPI_GETHIGHCONTRAST, SystemPar
 
 use std::cell::Cell;
 
+use super::surface::Lift;
 use super::{pencil, wide};
 use crate::domain::ui_style::UiStyle;
 
@@ -46,6 +47,17 @@ pub(super) const fn rgb(red: u8, green: u8, blue: u8) -> COLORREF {
     red as u32 | (green as u32) << 8 | (blue as u32) << 16
 }
 
+/// How a surface stands out from what is below it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Depth {
+    /// By a color of its own; a card is white with a thin edge.
+    Flat,
+    /// By a pencil line.
+    Drawn,
+    /// By an edge as strong as text.
+    Strong,
+}
+
 /// Colors of the interface.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Colors {
@@ -69,19 +81,27 @@ pub(super) struct Colors {
     pub(super) soft: COLORREF,
     /// Background of a button on a card under the mouse, and of the bar of a countdown.
     pub(super) track: COLORREF,
-    /// Whether surfaces have shadows; without them they have edges.
-    pub(super) shadows: bool,
+    /// How surfaces stand out from what is below them.
+    pub(super) depth: Depth,
+    /// Background of a button: at rest, under the mouse, while pressed.
+    pub(super) button: [COLORREF; 3],
+    /// Edge around a part that is open, and around the chosen picture.
+    pub(super) open_edge: COLORREF,
     /// Background of something on a card while it is pressed.
     pub(super) held: COLORREF,
-    /// Icons and what stands out as text: the blue of the logo in the standard look.
+    /// Icons and what stands out as text.
     pub(super) accent: COLORREF,
     /// Background of what is chosen.
     pub(super) chosen: COLORREF,
+    /// The same under the mouse.
+    pub(super) chosen_hot: COLORREF,
+    /// Edge of a box that is checked.
+    pub(super) chosen_edge: COLORREF,
     /// The same while pressed.
     pub(super) deep: COLORREF,
     /// The same when it cannot be used now.
     pub(super) chosen_off: COLORREF,
-    /// Text on all three.
+    /// Text on all of them.
     pub(super) on_chosen: COLORREF,
     /// Sundays.
     pub(super) sunday: COLORREF,
@@ -90,6 +110,25 @@ pub(super) struct Colors {
 }
 
 impl Colors {
+    /// `lift` in the look that draws a line around everything that lies above the rest.
+    pub(super) fn lift(&self, lift: Lift) -> Option<Lift> {
+        (self.depth == Depth::Drawn).then_some(lift)
+    }
+
+    /// Edge of a white card.
+    pub(super) fn card_edge(&self) -> Option<COLORREF> {
+        match self.depth {
+            Depth::Flat => Some(self.soft),
+            Depth::Drawn => None,
+            Depth::Strong => Some(self.line),
+        }
+    }
+
+    /// Edge of a colored block: only where colors are not enough.
+    pub(super) fn block_edge(&self) -> Option<COLORREF> {
+        (self.depth == Depth::Strong).then_some(self.line)
+    }
+
     /// Colors in effect: those of the chosen look, or of the user when Windows shows high
     /// contrast.
     pub(super) fn now() -> Self {
@@ -110,11 +149,12 @@ impl Colors {
     /// Light brown paper and a pencil; every text on it has a contrast of 4.5 or more.
     fn of_the_pencil() -> Self {
         let (ink, accent) = (rgb(0x2C, 0x22, 0x18), rgb(0x85, 0x55, 0x1B));
+        let (paper, lit) = (rgb(0xFC, 0xF7, 0xEA), rgb(0xF8, 0xEE, 0xD6));
         let (quiet, red) = (rgb(0x64, 0x52, 0x3D), rgb(0xB0, 0x2A, 0x1C));
         Self {
             face: rgb(0xF2, 0xE8, 0xD3),
-            paper: rgb(0xFC, 0xF7, 0xEA),
-            lit: rgb(0xF8, 0xEE, 0xD6),
+            paper,
+            lit,
             ink,
             quiet,
             on_face: quiet,
@@ -122,10 +162,14 @@ impl Colors {
             line: pencil::PEN,
             soft: pencil::SOFT_PEN,
             track: rgb(0xEF, 0xDF, 0xBE),
-            shadows: true,
+            depth: Depth::Drawn,
+            button: [paper, paper, lit],
+            open_edge: accent,
             held: rgb(0xE6, 0xD2, 0xA8),
             accent,
             chosen: pencil::CHOSEN,
+            chosen_hot: pencil::CHOSEN,
+            chosen_edge: accent,
             deep: pencil::CHOSEN_DEEP,
             chosen_off: rgb(0xE9, 0xDC, 0xC0),
             on_chosen: ink,
@@ -155,10 +199,14 @@ impl Colors {
                 line: ink,
                 soft: ink,
                 track: paper,
-                shadows: false,
+                depth: Depth::Strong,
+                button: [paper; 3],
+                open_edge: accent,
                 held: ink,
                 accent,
                 chosen: accent,
+                chosen_hot: accent,
+                chosen_edge: accent,
                 deep: accent,
                 chosen_off: system(COLOR_GRAYTEXT),
                 on_chosen: system(COLOR_HIGHLIGHTTEXT),
@@ -167,25 +215,33 @@ impl Colors {
             };
         }
         Self {
-            face: rgb(0xF1, 0xF5, 0xFA),
+            face: rgb(0xF4, 0xF7, 0xFB),
             paper: rgb(0xFF, 0xFF, 0xFF),
-            lit: rgb(0xE9, 0xF0, 0xF9),
-            ink: rgb(0x1B, 0x1B, 0x1B),
-            quiet: rgb(0x50, 0x50, 0x50),
-            on_face: rgb(0x50, 0x50, 0x50),
-            off: rgb(0x8A, 0x8A, 0x8A),
-            line: rgb(0x80, 0x88, 0x92),
-            soft: rgb(0xD3, 0xDD, 0xEA),
-            track: rgb(0xE0, 0xE8, 0xF2),
-            shadows: true,
-            held: rgb(0xD3, 0xDD, 0xEA),
-            accent: rgb(0x15, 0x65, 0xC0),
-            chosen: rgb(0x15, 0x65, 0xC0),
-            deep: rgb(0x0D, 0x47, 0xA1),
-            chosen_off: rgb(0x8A, 0x8A, 0x8A),
-            on_chosen: rgb(0xFF, 0xFF, 0xFF),
-            sunday: rgb(0xC6, 0x28, 0x28),
-            notice: (rgb(0xA8, 0x46, 0x08), rgb(0xFF, 0xF4, 0xE0)),
+            lit: rgb(0xEA, 0xF1, 0xF8),
+            ink: rgb(0x1F, 0x2A, 0x36),
+            quiet: rgb(0x4F, 0x5E, 0x6D),
+            on_face: rgb(0x4F, 0x5E, 0x6D),
+            off: rgb(0x68, 0x76, 0x85),
+            line: rgb(0x7B, 0x8A, 0x99),
+            soft: rgb(0xD5, 0xE1, 0xEC),
+            track: rgb(0xDC, 0xE7, 0xF2),
+            depth: Depth::Flat,
+            button: [
+                rgb(0xE0, 0xEA, 0xF5),
+                rgb(0xD0, 0xDF, 0xEF),
+                rgb(0xC0, 0xD4, 0xE8),
+            ],
+            open_edge: rgb(0x5A, 0x8F, 0xC2),
+            held: rgb(0xD0, 0xDF, 0xEF),
+            accent: rgb(0x2B, 0x5F, 0x95),
+            chosen: rgb(0xAA, 0xCB, 0xEC),
+            chosen_hot: rgb(0x9C, 0xC2, 0xE8),
+            chosen_edge: rgb(0x4A, 0x7F, 0xB4),
+            deep: rgb(0x8D, 0xB8, 0xE3),
+            chosen_off: rgb(0xD3, 0xDD, 0xE7),
+            on_chosen: rgb(0x0F, 0x35, 0x57),
+            sunday: rgb(0xB2, 0x3A, 0x3A),
+            notice: (rgb(0xA8, 0x46, 0x08), rgb(0xFF, 0xF1, 0xE6)),
         }
     }
 }
@@ -363,6 +419,10 @@ mod tests {
             c.soft,
             c.track,
             c.held,
+            c.button[0],
+            c.open_edge,
+            c.chosen_hot,
+            c.chosen_edge,
             c.accent,
             c.chosen,
             c.chosen_off,
@@ -372,7 +432,10 @@ mod tests {
             assert!(system.contains(&color), "{color:06x}");
         }
         assert_eq!(c.line, c.ink, "borders as strong as text");
-        assert!(c.soft == c.ink && !c.shadows, "an edge instead of a shadow");
+        assert!(
+            c.soft == c.ink && c.depth == Depth::Strong,
+            "an edge around everything"
+        );
     }
 
     #[test]

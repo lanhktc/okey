@@ -198,7 +198,7 @@ impl WatchPart {
             place(self.list, line(top, count * row));
             let below = buttons + s(LINE);
             let rest = room.y + room.height - below - s(INFO);
-            // Clear of the shadows of the buttons.
+            // Clear of the room the buttons keep.
             let gap = (rest / 2).max(s(3));
             place(self.figures, line(below + gap, s(INFO)));
         } else {

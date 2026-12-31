@@ -546,7 +546,7 @@ fn how_the_window_looks() {
     picture.keep("chuyen-ma-tcvn3");
     if !is_high_contrast() {
         assert!(
-            picture.share(chosen, Colors::now().accent) > 30,
+            picture.share(chosen, Colors::now().chosen) > 30,
             "stands out"
         );
     }
@@ -558,7 +558,7 @@ fn how_the_window_looks() {
     picture.keep("chuyen-ma-sang-tcvn3");
     if !is_high_contrast() {
         assert!(
-            picture.share(chosen, Colors::now().accent) < 5,
+            picture.share(chosen, Colors::now().chosen) < 5,
             "no longer chosen"
         );
     }

@@ -13,7 +13,7 @@ use windows_sys::Win32::Graphics::Gdi::{
 };
 
 use super::paint::{fill, inset, rgb};
-use super::surface::{Surface, mix, real};
+use super::surface::{Lift, Surface, mix, real};
 use crate::infrastructure::grain::{grain, speck};
 
 /// The pencil.
@@ -112,7 +112,7 @@ impl Drawn {
         let area = match (pen.is_some(), is_tight && !is_small) {
             (false, _) => whole,
             (true, true) => inset(whole, 2 * step),
-            // The last line of a card goes where a shadow would be: what lies on the card may
+            // The last line of a card goes into the room around it: what lies on the card may
             // reach down to its edge.
             (true, false) if real(shorter) > CARD * scale => RECT {
                 bottom: whole.bottom + step,
@@ -120,7 +120,7 @@ impl Drawn {
             },
             (true, false) => inset(whole, step),
         };
-        let is_near = surface.lift.is_some_and(|l| l.strength > 0.4);
+        let is_near = surface.lift == Some(Lift::Raised);
         let thick = surface.border.map_or(1.0, |(_, t)| real(t) / scale);
         let width = WIDTH * scale * thick.max(if is_near || is_chosen { 1.3 } else { 1.0 });
         // Things of the same size may look the same; the next ones differ.

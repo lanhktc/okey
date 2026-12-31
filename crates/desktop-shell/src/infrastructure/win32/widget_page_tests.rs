@@ -597,14 +597,14 @@ fn a_page_as_windows_paints_it() {
     let picture = picture_of(widget);
     picture.keep("widget-9-lich");
     let of_day = |place| area_in(widget, item(widget, FIRST_DAY + place));
-    // White letters and the room for its shadow take the rest.
-    let filled = picture.share(of_day(29), colors.accent);
+    // Letters and the room around it take the rest.
+    let filled = picture.share(of_day(29), colors.chosen);
     assert!(filled > 50, "chosen: {filled}");
-    assert!(picture.share(of_day(28), colors.accent) == 0);
-    // Its shadow lifts it from the others.
+    assert!(picture.share(of_day(28), colors.chosen) == 0);
+    // Its color alone sets it apart: nothing around it.
     let chosen = of_day(29);
     let below = picture.at((chosen.left + chosen.right) / 2, chosen.bottom - 1);
-    assert_ne!(below, colors.paper);
+    assert_eq!(below, colors.paper);
     // What is chosen is told in two blocks, clear of the days above.
     let [solar, lunar] = with_widget(|w| match w.page() {
         Some(Panel::Month(page)) => page.details(),
@@ -630,13 +630,12 @@ fn a_page_as_windows_paints_it() {
             .map(|c| part(c, 16) - part(c, 0))
             .sum::<i64>()
     };
-    let plain = lean(7).abs();
-    assert!(
-        lean(9) > 3 * plain + 500,
-        "a lunar month begins: {}",
-        lean(9)
-    );
-    assert!(lean(6) < -3 * plain - 500, "a Sunday: {}", lean(6));
+    // The text of ordinary days is a little blue itself.
+    let (plain, other) = (lean(7), lean(8));
+    let enough = 3 * (plain - other).abs() + 500;
+    let (month, sunday) = (lean(9) - plain, lean(6) - plain);
+    assert!(month > enough, "a lunar month begins: {month}, {enough}");
+    assert!(sunday < -enough, "a Sunday: {sunday}, {enough}");
     click(widget, FIRST_DAY + 2);
     let picture = picture_of(widget);
     picture.keep("widget-10-lich-ngay-khac");
@@ -655,7 +654,7 @@ fn a_page_as_windows_paints_it() {
     click(widget, FIRST_DAY + 2);
     let picture = picture_of(widget);
     // Today keeps an edge when another day is chosen.
-    let today = picture.share(of_day(29), colors.accent);
+    let today = picture.share(of_day(29), colors.open_edge);
     assert!((1..30).contains(&today), "{today}");
     click(widget, BACK);
     // Nothing of it stays on the ground.

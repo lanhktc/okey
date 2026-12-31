@@ -6,7 +6,6 @@ use windows_sys::Win32::Graphics::Gdi::{
 
 use super::*;
 use crate::infrastructure::win32::controls::Area;
-use crate::infrastructure::win32::paint::rgb;
 use crate::infrastructure::win32::test_picture::{Picture, drawn};
 
 const WHOLE: RECT = RECT {
@@ -16,7 +15,7 @@ const WHOLE: RECT = RECT {
     bottom: 32,
 };
 
-/// The inside of a button, clear of its corners and its shadow.
+/// The inside of a button, clear of its corners.
 const MIDDLE: RECT = RECT {
     left: 8,
     top: 6,
@@ -50,46 +49,42 @@ fn on() -> ButtonState {
 }
 
 #[test]
-fn what_is_chosen_is_filled_and_surfaces_have_shadows() {
+fn what_is_chosen_is_filled_and_a_button_answers_with_its_color() {
     if is_high_contrast() {
         return;
     }
     let c = colors();
     for look in [ButtonLook::Choice, ButtonLook::Mode] {
         let chosen = painted(look, on());
-        assert!(chosen.share(MIDDLE, c.accent) > 60);
+        assert!(chosen.share(MIDDLE, c.chosen) > 60);
         let other = painted(look, ButtonState::default());
-        assert!(other.share(MIDDLE, c.paper) > 60);
+        assert!(other.share(MIDDLE, c.button[0]) > 60);
         // Something is written in both.
-        assert!(chosen.share(MIDDLE, c.accent) < 95 && other.share(MIDDLE, c.paper) < 95);
+        assert!(chosen.share(MIDDLE, c.chosen) < 95 && other.share(MIDDLE, c.button[0]) < 95);
     }
-    let pressed = ButtonState {
-        pressed: true,
-        ..on()
-    };
-    assert!(painted(ButtonLook::Choice, pressed).share(MIDDLE, c.deep) > 60);
     let hot = ButtonState {
         hot: true,
         ..ButtonState::default()
     };
-    let action = ButtonLook::Action(None);
-    let at_rest = painted(action, ButtonState::default());
-    let lifted = painted(action, hot);
-    assert!(at_rest.share(MIDDLE, c.paper) > 60 && lifted.share(MIDDLE, c.paper) > 60);
-    let below = (60, WHOLE.bottom - 2);
-    let shadow = |p: &Picture| p.at(below.0, below.1) & 0xFF;
-    assert!(
-        shadow(&lifted) < shadow(&at_rest),
-        "it seems to come nearer"
-    );
-    assert!(shadow(&at_rest) < c.face & 0xFF, "a shadow at rest too");
     let held = ButtonState {
         pressed: true,
         ..hot
     };
-    let held = painted(action, held);
-    assert!(held.share(MIDDLE, c.lit) > 60);
-    assert_eq!(held.at(below.0, below.1), c.face, "pressed down: no shadow");
+    let states = [ButtonState::default(), hot, held];
+    for (state, [free, chosen]) in states.into_iter().zip([
+        [c.button[0], c.chosen],
+        [c.button[1], c.chosen_hot],
+        [c.button[2], c.deep],
+    ]) {
+        let action = painted(ButtonLook::Action(None), state);
+        assert!(action.share(MIDDLE, free) > 60, "{state:?}");
+        let state = ButtonState { on: true, ..state };
+        let choice = painted(ButtonLook::Choice, state);
+        assert!(choice.share(MIDDLE, chosen) > 60, "{state:?}");
+        // No shadow in any state.
+        assert_eq!(action.at(60, WHOLE.bottom - 2), c.face);
+        assert_eq!(choice.at(60, WHOLE.bottom - 2), c.face);
+    }
     let disabled = ButtonState {
         disabled: true,
         ..ButtonState::default()
@@ -100,7 +95,7 @@ fn what_is_chosen_is_filled_and_surfaces_have_shadows() {
         disabled: true,
         ..on()
     };
-    assert!(painted(ButtonLook::Choice, both).share(MIDDLE, c.off) > 60);
+    assert!(painted(ButtonLook::Choice, both).share(MIDDLE, c.chosen_off) > 60);
 }
 
 #[test]
@@ -138,7 +133,7 @@ fn the_lunar_date_of_the_chosen_day_is_bold() {
         all / (green(letters) - green(ground)).abs()
     };
     let c = colors();
-    let chosen = ink(on(), c.on_chosen, c.accent);
+    let chosen = ink(on(), c.on_chosen, c.chosen);
     let other = ink(ButtonState::default(), c.quiet, c.paper);
     assert!(chosen > 1.3 * other, "{chosen} and {other}");
 }
@@ -161,16 +156,12 @@ fn the_keyboard_and_the_corners_are_visible() {
         ..on()
     };
     assert_eq!(painted(ButtonLook::Choice, focus).at(30, 3), c.on_chosen);
-    assert_eq!(painted(ButtonLook::Choice, on()).at(30, 3), c.accent);
+    assert_eq!(painted(ButtonLook::Choice, on()).at(30, 3), c.chosen);
     // Round at both ends, with the ground beside it: the next value is another block.
     let picture = painted(ButtonLook::Choice, on());
-    assert_ne!(picture.at(2, 1), c.accent);
-    assert_ne!(picture.at(WHOLE.right - 3, 1), c.accent);
-    let above = picture.at(60, 0) & 0xFF;
-    assert!(
-        above.abs_diff(c.face & 0xFF) < 8,
-        "only a trace of its shadow"
-    );
+    assert_ne!(picture.at(2, 1), c.chosen);
+    assert_ne!(picture.at(WHOLE.right - 3, 1), c.chosen);
+    assert_eq!(picture.at(60, 0), c.face, "nothing outside of it");
 }
 
 #[test]
@@ -183,9 +174,9 @@ fn a_box_to_check_differs_in_more_than_color() {
         bottom: 24,
     };
     let checked = painted(ButtonLook::Check, on());
-    assert!(checked.share(square, c.accent) > 30);
+    assert!(checked.share(square, c.chosen) > 30);
     let inner = inset(square, 3);
-    let left = 100 - checked.share(inner, c.accent);
+    let left = 100 - checked.share(inner, c.chosen);
     assert!((10..90).contains(&left), "with a mark: {left}%");
     let free = painted(ButtonLook::Check, ButtonState::default());
     assert!(free.share(square, c.paper) > 60);
@@ -194,7 +185,7 @@ fn a_box_to_check_differs_in_more_than_color() {
         focus: true,
         ..on()
     };
-    assert!(painted(ButtonLook::Check, disabled).share(square, c.off) > 30);
+    assert!(painted(ButtonLook::Check, disabled).share(square, c.chosen_off) > 30);
 }
 
 /// How well two colors can be told apart (WCAG 2, 1–21).
@@ -227,25 +218,59 @@ fn a_version_and_its_mark_are_both_there_when_the_room_gets_small() {
 
 #[test]
 fn texts_and_borders_can_be_told_from_what_is_behind_them() {
-    if is_high_contrast() {
-        return;
-    }
-    let c = colors();
+    let c = Colors::of_style(UiStyle::Standard);
+    let (notice, notice_ground) = c.notice;
     for (text, behind) in [
-        (c.on_chosen, c.accent),
-        (c.on_chosen, c.deep),
+        (c.ink, c.face),
         (c.ink, c.paper),
         (c.ink, c.lit),
+        (c.ink, c.button[2]),
+        (c.ink, notice_ground),
         (c.quiet, c.face),
         (c.quiet, c.paper),
+        (c.quiet, c.lit),
+        (c.quiet, c.button[0]),
+        (c.on_face, c.track),
+        (c.off, c.paper),
         (c.accent, c.paper),
+        (c.accent, c.lit),
+        (c.accent, c.track),
+        (c.accent, c.button[1]),
+        (c.on_chosen, c.chosen),
+        (c.on_chosen, c.chosen_hot),
+        (c.on_chosen, c.deep),
+        (c.on_chosen, c.chosen_off),
+        (c.sunday, c.paper),
+        (c.sunday, c.lit),
+        (notice, notice_ground),
     ] {
-        assert!(contrast(text, behind) >= 4.5, "{text:06x} on {behind:06x}");
+        let found = contrast(text, behind);
+        assert!(found >= 4.5, "{text:06x} on {behind:06x}: {found:.2}");
     }
     for behind in [c.paper, c.face] {
-        assert!(contrast(c.line, behind) >= 3.0, "border on {behind:06x}");
+        for edge in [c.line, c.chosen_edge, c.open_edge] {
+            let found = contrast(edge, behind);
+            assert!(found >= 3.0, "edge {edge:06x} on {behind:06x}: {found:.2}");
+        }
     }
-    assert_eq!(c.accent, rgb(0x15, 0x65, 0xC0), "the blue of the logo");
+}
+
+/// Without a shadow the color of a button is all that makes it a block of its own.
+#[test]
+fn a_button_can_be_told_from_what_it_lies_on_and_from_the_chosen_one() {
+    let c = Colors::of_style(UiStyle::Standard);
+    let apart = |a: u32, b: u32| {
+        let part = |color: u32, shift: u32| i64::from((color >> shift) & 0xFF);
+        let square = |shift| (part(a, shift) - part(b, shift)).pow(2);
+        square(0) + square(8) + square(16)
+    };
+    for ground in [c.face, c.paper] {
+        assert!(apart(c.button[0], ground) > 15 * 15, "on {ground:06x}");
+    }
+    assert!(apart(c.chosen, c.button[0]) > 60 * 60, "the chosen one");
+    for pair in c.button.windows(2) {
+        assert!(apart(pair[0], pair[1]) > 15 * 15, "answers to the mouse");
+    }
 }
 
 #[test]
@@ -350,11 +375,12 @@ fn the_window_draws_a_frame_around_what_has_none() {
     assert_eq!(picture.at(2, 2), c.face);
     assert_eq!(picture.at(100, 30), c.paper);
     assert_eq!(picture.at(100, 150), c.paper);
-    if c.shadows {
+    if c.depth == Depth::Flat {
         assert_eq!(picture.at(100, 90), c.face, "to read only");
         assert_eq!(picture.at(100, 10), c.line, "the edge tells the place");
         assert_eq!(picture.at(100, 70), c.soft);
-        assert_ne!(picture.at(100, 171), c.face, "a shadow below the list");
+        assert_eq!(picture.at(100, 130), c.soft, "the edge of the list");
+        assert_eq!(picture.at(100, 171), c.face, "no shadow below it");
     }
     assert_ne!(picture.at(20, 10), c.line, "round");
     // Colors of what Windows draws inside.
@@ -399,11 +425,11 @@ fn a_button_on_a_card_is_seen_as_one_and_answers_the_mouse() {
     };
     assert!(share(rest, quiet, colors().lit) > 40);
     assert!(share(rest, hot, colors().track) > 40);
-    assert!(share(rest, pressed, colors().soft) > 40);
+    assert!(share(rest, pressed, colors().held) > 40);
     // Its edge tells that what it opens is there, or where the keyboard is.
     let edge = |look, state| painted(look, state).at(60, 1);
     assert_ne!(edge(rest, quiet), edge(open, quiet));
-    assert_eq!(edge(open, quiet), colors().accent);
+    assert_eq!(edge(open, quiet), colors().open_edge);
     assert_eq!(edge(rest, focus), colors().ink);
     // Only an icon: nothing around it until the mouse is there.
     let close = ButtonLook::Flat(icon::CLOSE);

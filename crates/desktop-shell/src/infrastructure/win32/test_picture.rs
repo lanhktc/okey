@@ -129,7 +129,7 @@ pub(super) fn area_in(parent: HWND, window: HWND) -> RECT {
 }
 
 /// Whether values side by side are blocks of their own: the ground of the window between them,
-/// and white where nothing is chosen.
+/// and the color of a button where nothing is chosen.
 pub(super) fn are_blocks(window: HWND, picture: &Picture, values: &[HWND]) -> bool {
     use super::controls::is_checked;
     let colors = super::paint::Colors::now();
@@ -140,7 +140,7 @@ pub(super) fn are_blocks(window: HWND, picture: &Picture, values: &[HWND]) -> bo
         picture.at((a.right + b.left) / 2, middle(a)) == colors.face
     });
     let mut free = areas.iter().filter(|(v, _)| !is_checked(*v));
-    apart && free.all(|(_, a)| picture.at(a.left + 12, middle(a)) == colors.paper)
+    apart && free.all(|(_, a)| picture.at(a.left + 12, middle(a)) == colors.button[0])
 }
 
 /// Whether the mouse over `control` looks as if it could click.

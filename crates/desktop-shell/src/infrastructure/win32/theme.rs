@@ -28,11 +28,11 @@ use super::controls::{Font, is_enabled, send, text_of};
 use super::mark::draw_mark;
 use super::own_message::read_own;
 use super::paint::{
-    Colors, Panel, draw_icon, draw_text, fill, frame, inset, is_high_contrast, panel, style_now,
-    text_colors,
+    Colors, Depth, Panel, draw_icon, draw_text, fill, frame, inset, is_high_contrast, panel,
+    style_now, text_colors,
 };
 use super::pencil;
-use super::surface::{self, Shape, Surface};
+use super::surface::{self, Lift, Shape, Surface};
 
 use crate::application::month_page::DayView;
 use crate::domain::ui_style::UiStyle;
@@ -52,7 +52,7 @@ pub(super) use self::cards::{CardPart, ROW_ICON_ROOM, TimedRow, TimerFace, Today
 #[cfg(test)]
 pub(super) use self::ground::GROUNDS;
 pub(super) use self::ground::{FieldLook, Inside, draws_ground, frame_clicked};
-use self::ground::{card, raised, resting, scale_of, without_shadow};
+use self::ground::{card, without_room};
 
 /// Icons of the icon fonts of Windows, which are the same characters in both.
 pub(super) mod icon {
@@ -100,8 +100,8 @@ const BESIDE_ICON: i32 = 6;
 const CHECK_BOX: i32 = 16;
 const BESIDE_BOX: i32 = 8;
 const PAD: i32 = 9;
-/// Room of a button for its shadow, at each side.
-pub(super) const SHADOW_SIDE: i32 = 2;
+/// Room of a button at each side, for lines past its corners.
+pub(super) const BESIDE_BUTTON: i32 = 2;
 const RADIUS: i32 = 8;
 /// Of what is chosen, inside of something with [`RADIUS`].
 const INNER_RADIUS: i32 = 6;
@@ -548,32 +548,36 @@ impl Button {
         }
         let state = self.state;
         let filled = state.on || matches!(self.look, ButtonLook::Main(_));
-        let scale = scale_of(&fonts.bold);
-        let place = without_shadow(rect, s);
+        let place = without_room(rect, s);
         let radius = s(RADIUS);
         let mut surfaces = Vec::with_capacity(2);
         let near = if state.hot {
-            raised(scale)
+            Lift::Raised
         } else {
-            resting(scale)
+            Lift::Resting
         };
         // Color, whether it lies above the rest, and the color of the text.
         let (back, lift, ink) = match (filled, state.disabled) {
             (true, true) => (colors.chosen_off, None, colors.on_chosen),
             (true, false) if state.pressed => (colors.deep, None, colors.on_chosen),
+            (true, false) if state.hot => (colors.chosen_hot, Some(near), colors.on_chosen),
             (true, false) => (colors.chosen, Some(near), colors.on_chosen),
             (false, true) => (colors.face, None, colors.off),
-            (false, false) if state.pressed => (colors.lit, None, colors.ink),
-            (false, false) => (colors.paper, Some(near), colors.ink),
+            (false, false) if state.pressed => (colors.button[2], None, colors.ink),
+            (false, false) if state.hot => (colors.button[1], Some(near), colors.ink),
+            (false, false) => (colors.button[0], Some(near), colors.ink),
         };
-        // White on a white card: the shadow alone does not make it a block.
-        // In high contrast an edge takes the place of the shadow.
-        let needs_edge = state.disabled || self.ground == colors.paper || !colors.shadows;
+        // Where its color does not make it a block, an edge does.
+        let needs_edge = match colors.depth {
+            Depth::Flat => state.disabled,
+            Depth::Drawn => state.disabled || self.ground == colors.paper,
+            Depth::Strong => true,
+        };
         surfaces.push(Surface {
             shape: Shape::of(place, radius),
             fill: back,
             border: (!filled && needs_edge).then_some((colors.soft, s(1).max(1))),
-            lift: lift.filter(|_| colors.shadows),
+            lift: lift.and_then(|l| colors.lift(l)),
         });
         if state.focus {
             let color = if filled { colors.on_chosen } else { colors.ink };
@@ -644,7 +648,7 @@ impl Button {
         draw_text(dc, &self.text, place, (font, ink), self.format());
     }
 
-    /// Buttons on a white card: they have no shadow of their own.
+    /// Small buttons on a white card.
     fn paint_on_card(&self, dc: HDC, rect: RECT, icon: char, fonts: &Fonts) {
         let colors = Colors::now();
         let s = |length| fonts.bold.scale(length);
@@ -658,12 +662,12 @@ impl Button {
             (false, true) => colors.track,
             (false, false) => rest,
         };
-        let place = without_shadow(rect, s);
+        let place = without_room(rect, s);
         let edge = if state.focus {
             Some((colors.ink, s(1).max(1)))
         } else {
-            let line = if is_open { colors.accent } else { colors.line };
-            (is_open || !colors.shadows).then_some((line, s(1).max(1)))
+            let open = is_open.then_some(colors.open_edge);
+            open.or(colors.block_edge()).map(|e| (e, s(1).max(1)))
         };
         let surface = Surface {
             shape: Shape::of(place, s(ON_CARD)),
@@ -772,8 +776,8 @@ impl Button {
             (false, true) => colors.track,
             (false, false) => self.ground,
         };
-        let place = without_shadow(rect, s);
-        let is_marked = state.focus || (state.hot && !colors.shadows);
+        let place = without_room(rect, s);
+        let is_marked = state.focus || (state.hot && colors.depth == Depth::Strong);
         let surface = Surface {
             shape: Shape::of(place, s(ON_CARD)),
             fill: back,
@@ -812,14 +816,16 @@ impl Button {
             right: rect.left + s(CHECK_BOX),
             bottom: top + s(CHECK_BOX),
         };
-        let (chosen, accent) = if state.disabled {
+        let (chosen, edge) = if state.disabled {
             (colors.chosen_off, colors.off)
+        } else if state.on {
+            (colors.chosen, colors.chosen_edge)
         } else {
             (colors.chosen, colors.accent)
         };
         let (back, border) = match (state.on, state.hot) {
-            (true, _) => (chosen, accent),
-            (false, true) => (colors.lit, accent),
+            (true, _) => (chosen, edge),
+            (false, true) => (colors.lit, edge),
             (false, false) => (colors.paper, colors.line),
         };
         match style_now() {
@@ -886,8 +892,8 @@ impl Button {
 /// and a text of the width `text`. Both are always there: a long text only takes the room around
 /// them, first beside them and then between them.
 fn room_of_home(whole: i32, text: i32, s: impl Fn(i32) -> i32) -> (i32, i32) {
-    let (usual, both) = (s(SHADOW_SIDE + PAD), s(ICON + BESIDE_ICON) + text);
-    if usual + both + s(SHADOW_SIDE) <= whole {
+    let (usual, both) = (s(BESIDE_BUTTON + PAD), s(ICON + BESIDE_ICON) + text);
+    if usual + both + s(BESIDE_BUTTON) <= whole {
         return (usual, s(BESIDE_ICON));
     }
     let missing = (both - whole).max(0);
@@ -974,7 +980,7 @@ fn draw_page(request: &DRAWITEMSTRUCT, icons: &[char], fonts: &Fonts) {
             shape: Shape::of(place, s(INNER_RADIUS)),
             fill: colors.chosen,
             border: None,
-            lift: colors.shadows.then_some(resting(scale_of(&fonts.bold))),
+            lift: colors.lift(Lift::Resting),
         };
         surface::paint(dc, rect, colors.paper, s(RADIUS + 4), &[entry]);
         (fonts.bold.handle(), colors.on_chosen, colors.on_chosen)
@@ -1005,8 +1011,8 @@ fn draw_page(request: &DRAWITEMSTRUCT, icons: &[char], fonts: &Fonts) {
 fn draw_board(dc: HDC, rect: RECT, lit: bool, fonts: &Fonts) {
     let colors = Colors::now();
     let s = |length| fonts.bold.scale(length);
-    let seen = without_shadow(rect, s);
-    let mut surface = card(seen, colors, fonts, resting(scale_of(&fonts.bold)));
+    let seen = without_room(rect, s);
+    let mut surface = card(seen, colors, fonts);
     if lit {
         // As wide as the room around the grid, which has another color now.
         surface.border = Some((colors.accent, s(3)));

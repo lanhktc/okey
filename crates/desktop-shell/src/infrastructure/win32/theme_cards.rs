@@ -11,14 +11,16 @@ use windows_sys::Win32::Graphics::Gdi::{
 use windows_sys::Win32::UI::Controls::{DRAWITEMSTRUCT, ODS_FOCUS, ODS_NOFOCUSRECT, ODS_SELECTED};
 use windows_sys::Win32::UI::WindowsAndMessaging::{GetWindowRect, WM_GETFONT};
 
-use super::ground::{card, raised, resting, scale_of, without_shadow};
+use super::ground::{card, without_room};
 use super::{ButtonState, Fonts, INNER_RADIUS, RADIUS, Theme, entry_text, first_line, icon};
 use crate::application::clock::ClockWords;
 use crate::application::countdown::figures;
 use crate::application::month_page::DayView;
 use crate::infrastructure::win32::controls::{Font, send, set_text, text_width};
-use crate::infrastructure::win32::paint::{Colors, draw_icon, draw_text, fill, frame, inset};
-use crate::infrastructure::win32::surface::{self, Shape, Surface};
+use crate::infrastructure::win32::paint::{
+    Colors, Depth, draw_icon, draw_text, fill, frame, inset,
+};
+use crate::infrastructure::win32::surface::{self, Lift, Shape, Surface};
 
 // Lengths at 96 DPI.
 const ICON: i32 = 16;
@@ -184,7 +186,7 @@ impl Theme {
         let mut rect = RECT::default();
         // SAFETY: `rect` is valid for writes.
         unsafe { GetWindowRect(control, &mut rect) };
-        let seen = without_shadow(rect, |l| self.font.scale(l));
+        let seen = without_room(rect, |l| self.font.scale(l));
         match part {
             CardPart::Dates => Some(RECT {
                 right: seen.left + today.block,
@@ -227,7 +229,7 @@ impl Theme {
         // SAFETY: `whole` is valid for writes.
         unsafe { GetWindowRect(control, &mut whole) };
         let s = |length| self.font.scale(length);
-        let seen = without_shadow(whole, s);
+        let seen = without_room(whole, s);
         // Long dates end where the time begins.
         let free = (seen.right - seen.left - card.room - time - s(BESIDE_TIME)).max(0);
         let dates = self.dates_for(words, free);
@@ -283,7 +285,7 @@ fn draw_time(dc: HDC, place: RECT, today: &Today, fonts: &Fonts) {
     if is_over {
         draw_part(dc, place, (notice_ground, Some(notice)), fonts);
     } else if is_open || is_set {
-        let edge = is_open.then_some(colors.accent);
+        let edge = is_open.then_some(colors.open_edge);
         draw_part(dc, place, (colors.lit, edge), fonts);
     }
     let mut left = place.left + s(TIME_PAD);
@@ -356,8 +358,8 @@ pub(super) fn draw_part_of_today(
 pub(super) fn draw_today(dc: HDC, rect: RECT, today: &Today, normal: HFONT, fonts: &Fonts) {
     let colors = Colors::now();
     let s = |length| fonts.bold.scale(length);
-    let seen = without_shadow(rect, s);
-    let ground = card(seen, colors, fonts, resting(scale_of(&fonts.bold)));
+    let seen = without_room(rect, s);
+    let ground = card(seen, colors, fonts);
     surface::paint(dc, rect, colors.face, s(RADIUS + 6), &[ground]);
     if today.card.open == Some(CardPart::Dates) {
         // Like the button beside it while its page is there.
@@ -367,7 +369,7 @@ pub(super) fn draw_today(dc: HDC, rect: RECT, today: &Today, normal: HFONT, font
             right: seen.left + today.block,
             bottom: seen.bottom - s(3),
         };
-        draw_part(dc, block, (colors.lit, Some(colors.accent)), fonts);
+        draw_part(dc, block, (colors.lit, Some(colors.open_edge)), fonts);
     }
     let mut left = seen.left + s(LEFT);
     let (has_icon, date, lunar) = &today.dates;
@@ -416,7 +418,7 @@ pub(super) fn draw_answer(dc: HDC, rect: RECT, text: &str, normal: HFONT, fonts:
     let colors = Colors::now();
     let s = |length| fonts.bold.scale(length);
     let ground = Surface {
-        border: (!colors.shadows).then_some((colors.line, s(1).max(1))),
+        border: colors.block_edge().map(|e| (e, s(1).max(1))),
         ..plain(rect, s(RADIUS), colors.lit)
     };
     surface::paint(dc, rect, colors.paper, s(RADIUS + 2), &[ground]);
@@ -459,7 +461,7 @@ pub(super) fn draw_fact(dc: HDC, rect: RECT, text: &str, fonts: &Fonts) {
     let colors = Colors::now();
     let s = |length| fonts.bold.scale(length);
     let ground = Surface {
-        border: (!colors.shadows).then_some((colors.line, s(1).max(1))),
+        border: colors.block_edge().map(|e| (e, s(1).max(1))),
         ..plain(rect, s(INNER_RADIUS), colors.lit)
     };
     surface::paint(dc, rect, colors.paper, s(INNER_RADIUS + 2), &[ground]);
@@ -502,7 +504,7 @@ pub(super) fn draw_note(dc: HDC, rect: RECT, text: &str, normal: HFONT, fonts: &
         draw_text(dc, text, place, (normal, notice), LINE | DT_END_ELLIPSIS);
         return;
     };
-    let edge = (!colors.shadows).then_some(colors.line);
+    let edge = colors.block_edge();
     draw_part(dc, rect, (colors.lit, edge), fonts);
     draw_two_lines(
         dc,
@@ -597,7 +599,7 @@ pub(super) fn draw_remaining(
         right: bar.left + width.max(s(6)),
         ..bar
     };
-    let edge = (!colors.shadows).then_some((colors.line, s(1).max(1)));
+    let edge = colors.block_edge().map(|e| (e, s(1).max(1)));
     let whole = Surface {
         border: edge,
         ..plain(bar, s(3), colors.track)
@@ -654,15 +656,15 @@ pub(super) fn draw_timed(request: &DRAWITEMSTRUCT, fonts: &Fonts) {
     };
     let row = TimedRow::unpacked(request.itemData);
     let is_chosen = request.itemState & ODS_SELECTED != 0;
-    let place = without_shadow(rect, s);
+    let place = without_room(rect, s);
     let (back, ink, time_ink) = match (is_chosen, row.is_running) {
         (true, _) => (colors.chosen, colors.on_chosen, colors.on_chosen),
-        (false, true) => (colors.paper, colors.ink, colors.accent),
-        (false, false) => (colors.paper, colors.ink, colors.quiet),
+        (false, true) => (colors.button[0], colors.ink, colors.accent),
+        (false, false) => (colors.button[0], colors.ink, colors.quiet),
     };
     let block = Surface {
-        border: (!is_chosen).then_some((colors.soft, s(1).max(1))),
-        lift: colors.shadows.then_some(resting(scale_of(&fonts.bold))),
+        border: (!is_chosen && colors.depth != Depth::Flat).then_some((colors.soft, s(1).max(1))),
+        lift: colors.lift(Lift::Resting),
         ..plain(place, s(INNER_RADIUS), back)
     };
     surface::paint(dc, rect, colors.paper, s(RADIUS + 4), &[block]);
@@ -711,9 +713,9 @@ pub(super) fn draw_day(
     let colors = Colors::now();
     let s = |length| fonts.bold.scale(length);
     let line = s(1).max(1);
-    // The chosen one has a shadow, which needs room.
+    // The line around the chosen one needs room.
     let place = if state.on {
-        without_shadow(rect, s)
+        without_room(rect, s)
     } else {
         inset(rect, line)
     };
@@ -724,8 +726,8 @@ pub(super) fn draw_day(
         (false, false, false) => colors.paper,
     };
     let ground = Surface {
-        border: (day.is_today && !state.on).then_some((colors.accent, line)),
-        lift: (state.on && colors.shadows).then(|| raised(scale_of(&fonts.bold))),
+        border: (day.is_today && !state.on).then_some((colors.open_edge, line)),
+        lift: colors.lift(Lift::Raised).filter(|_| state.on),
         ..plain(place, s(INNER_RADIUS), back)
     };
     let mut surfaces = vec![ground];

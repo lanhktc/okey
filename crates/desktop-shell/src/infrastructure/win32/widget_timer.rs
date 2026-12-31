@@ -249,7 +249,7 @@ impl TimerPanel {
             place(self.over, part(left, y, right - left, s(OVER)));
             y += s(OVER + GAP);
         }
-        // Clear of the shadows below.
+        // Clear of the room kept below.
         place(self.quick, part(left, y, right - left, s(NAME - 2)));
         y += s(NAME);
         let width = (right - left - 2 * s(GAP)) / 3;

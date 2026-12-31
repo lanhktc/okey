@@ -5,13 +5,15 @@
 use windows_sys::Win32::Foundation::{COLORREF, RECT};
 use windows_sys::Win32::Graphics::Gdi::{DT_SINGLELINE, DT_VCENTER, HDC};
 
-use super::ground::{raised, resting, scale_of, without_shadow};
+use super::ground::without_room;
 use super::{BESIDE_ICON, Button, Fonts, ICON, RADIUS, icon};
 use crate::domain::ui_style::UiStyle;
 use crate::infrastructure::win32::controls::text_width;
-use crate::infrastructure::win32::paint::{Colors, draw_icon, draw_text, fill, frame, inset};
+use crate::infrastructure::win32::paint::{
+    Colors, Depth, draw_icon, draw_text, fill, frame, inset,
+};
 use crate::infrastructure::win32::pencil;
-use crate::infrastructure::win32::surface::{self, Shape, Surface};
+use crate::infrastructure::win32::surface::{self, Lift, Shape, Surface};
 
 // Lengths at 96 DPI.
 /// Room of the name below the picture.
@@ -27,20 +29,24 @@ impl Button {
         let colors = Colors::now();
         let s = |length| fonts.bold.scale(length);
         let state = self.state;
-        let scale = scale_of(&fonts.bold);
-        let place = without_shadow(rect, s);
+        let place = without_room(rect, s);
+        let border = if state.on {
+            Some((colors.open_edge, s(2)))
+        } else {
+            colors.card_edge().map(|edge| (edge, s(1).max(1)))
+        };
         let block = Surface {
             shape: Shape::of(place, s(RADIUS)),
-            fill: if state.pressed {
+            fill: if state.pressed || (state.hot && colors.depth == Depth::Flat) {
                 colors.lit
             } else {
                 colors.paper
             },
-            border: state.on.then_some((colors.accent, s(2))),
-            lift: Some(if state.hot {
-                raised(scale)
+            border,
+            lift: colors.lift(if state.hot {
+                Lift::Raised
             } else {
-                resting(scale)
+                Lift::Resting
             }),
         };
         surface::paint(dc, rect, self.ground, s(RADIUS + 6), &[block]);
@@ -101,37 +107,37 @@ fn draw_small_widget(
     s: impl Fn(i32) -> i32,
 ) {
     let colors = Colors::of_style(style);
-    let part = |rect, fill, around| {
+    let line = s(1).max(1);
+    let part = |rect, fill| {
         let surface = Surface {
             shape: Shape::of(rect, s(3)),
             fill,
-            border: (style == UiStyle::Pencil).then_some((colors.line, s(1).max(1))),
+            border: match style {
+                UiStyle::Pencil => Some((colors.line, line)),
+                UiStyle::Standard => (fill == colors.paper).then_some((colors.soft, line)),
+            },
             lift: None,
         };
         match style {
-            UiStyle::Standard => surface::paint_round(dc, rect, around, s(5), &[surface]),
-            UiStyle::Pencil => pencil::paint(dc, rect, around, &[surface]),
+            UiStyle::Standard => surface::paint_round(dc, rect, colors.face, s(5), &[surface]),
+            UiStyle::Pencil => pencil::paint(dc, rect, colors.face, &[surface]),
         }
     };
     match style {
         UiStyle::Standard => {
             let ground = Surface {
                 shape: Shape::of(rect, s(4)),
-                fill: colors.track,
-                border: None,
+                fill: colors.face,
+                border: Some((colors.soft, line)),
                 lift: None,
             };
             surface::paint_round(dc, rect, around, s(6), &[ground]);
         }
         UiStyle::Pencil => fill(dc, rect, colors.face),
     }
-    let ground = match style {
-        UiStyle::Standard => colors.track,
-        UiStyle::Pencil => colors.face,
-    };
     let inside = inset(rect, s(GAP));
     let width = (inside.right - inside.left - 2 * s(GAP - 1)) / 3;
-    for (i, fill) in [colors.chosen, colors.paper, colors.paper]
+    for (i, fill) in [colors.chosen, colors.button[0], colors.button[0]]
         .into_iter()
         .enumerate()
     {
@@ -142,11 +148,11 @@ fn draw_small_widget(
             bottom: inside.top + s(SMALL_BUTTON),
             ..inside
         };
-        part(button, fill, ground);
+        part(button, fill);
     }
     let board = RECT {
         top: inside.top + s(SMALL_BUTTON + GAP - 1),
         ..inside
     };
-    part(board, colors.paper, ground);
+    part(board, colors.paper);
 }

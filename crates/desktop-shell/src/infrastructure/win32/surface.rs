@@ -1,7 +1,7 @@
-//! Surfaces with smooth round corners and a soft shadow, drawn with nothing but the filling
+//! Surfaces with smooth round corners, drawn with nothing but the filling
 //! functions of Windows.
 //!
-//! Every color follows from the distance to the edge of a round box, so corners and shadows are
+//! Every color follows from the distance to the edge of a round box, so corners are
 //! smooth at every scale. Away from the corners the color only changes in one direction: there
 //! whole lines are filled, which is most of the picture.
 
@@ -58,14 +58,6 @@ impl Shape {
         }
     }
 
-    fn lower(self, by: f32) -> Self {
-        Self {
-            top: self.top + by,
-            bottom: self.bottom + by,
-            ..self
-        }
-    }
-
     /// Distance of a point to the edge; negative inside.
     fn distance(self, x: f32, y: f32) -> f32 {
         let from_middle = |v: f32, low: f32, high: f32| {
@@ -83,15 +75,12 @@ impl Shape {
     }
 }
 
-/// How a surface lies above what is below it.
-#[derive(Debug, Clone, Copy)]
-pub(super) struct Lift {
-    /// How far down the shadow falls.
-    pub(super) down: f32,
-    /// How far it fades out.
-    pub(super) blur: f32,
-    /// How dark it is, from 0 to 1.
-    pub(super) strength: f32,
+/// How near a surface seems to be. Only a look that draws a line around it shows this.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Lift {
+    Resting,
+    /// Under the mouse.
+    Raised,
 }
 
 /// Something to paint.
@@ -103,9 +92,6 @@ pub(super) struct Surface {
     pub(super) border: Option<(COLORREF, i32)>,
     pub(super) lift: Option<Lift>,
 }
-
-/// Color of shadows: a dark blue, softer than black beside the blue of OKey.
-const SHADOW: COLORREF = 0x0070_3F1F;
 
 #[allow(clippy::cast_precision_loss, reason = "lengths on a screen")]
 pub(super) fn real(length: i32) -> f32 {
@@ -134,13 +120,6 @@ impl Surface {
     /// Color of a pixel when this surface lies over `below`.
     fn over(&self, below: COLORREF, x: f32, y: f32) -> COLORREF {
         let mut color = below;
-        if let Some(lift) = self.lift {
-            let distance = self.shape.lower(lift.down).distance(x, y);
-            let near = ((lift.blur - distance) / (2.0 * lift.blur)).clamp(0.0, 1.0);
-            // Fades in and out without an edge.
-            let share = near * near * (3.0 - 2.0 * near);
-            color = mix(color, SHADOW, share * lift.strength);
-        }
         let mut inner = self.shape;
         if let Some((border, thickness)) = self.border {
             color = mix(color, border, self.shape.covers(x, y));
@@ -227,7 +206,7 @@ mod tests {
     const WHITE: COLORREF = 0x00FF_FFFF;
     const FACE: COLORREF = 0x00FA_F5F1;
 
-    fn card(lift: Option<Lift>) -> Surface {
+    fn card() -> Surface {
         let rect = RECT {
             left: 4,
             top: 4,
@@ -238,19 +217,8 @@ mod tests {
             shape: Shape::of(rect, 8),
             fill: WHITE,
             border: None,
-            lift,
+            lift: None,
         }
-    }
-
-    const SOFT: Lift = Lift {
-        down: 1.0,
-        blur: 3.0,
-        strength: 0.3,
-    };
-
-    /// Lightness of a gray-like color.
-    fn light(color: COLORREF) -> u32 {
-        (color & 0xFF) + ((color >> 8) & 0xFF) + ((color >> 16) & 0xFF)
     }
 
     #[test]
@@ -261,7 +229,7 @@ mod tests {
             right: 64,
             bottom: 40,
         };
-        let picture = drawn(64, 40, |dc| paint(dc, whole, FACE, 12, &[card(None)]));
+        let picture = drawn(64, 40, |dc| paint(dc, whole, FACE, 12, &[card()]));
         assert_eq!(picture.at(4, 4), FACE, "nothing in the very corner");
         assert_eq!(picture.at(30, 20), WHITE);
         assert_eq!((picture.at(30, 4), picture.at(30, 3)), (WHITE, FACE));
@@ -274,25 +242,6 @@ mod tests {
     }
 
     #[test]
-    fn a_shadow_falls_down_and_fades_out() {
-        let whole = RECT {
-            left: 0,
-            top: 0,
-            right: 64,
-            bottom: 40,
-        };
-        let picture = drawn(64, 40, |dc| paint(dc, whole, FACE, 14, &[card(Some(SOFT))]));
-        let below: Vec<u32> = (36..40).map(|y| light(picture.at(30, y))).collect();
-        assert!(below.is_sorted() && below[0] < below[3], "{below:?}");
-        assert!(light(picture.at(30, 36)) < light(picture.at(30, 3)));
-        assert_eq!(picture.at(30, 20), WHITE, "not on the surface itself");
-        assert!(
-            light(picture.at(0, 0)) > light(FACE) - 12,
-            "hardly at the edge"
-        );
-    }
-
-    #[test]
     fn something_too_small_for_its_corners_is_painted_too() {
         for (width, height) in [(0, 0), (1, 1), (5, 40), (40, 5)] {
             let rect = RECT {
@@ -301,7 +250,7 @@ mod tests {
                 right: width,
                 bottom: height,
             };
-            let picture = drawn(41, 41, |dc| paint(dc, rect, FACE, 12, &[card(Some(SOFT))]));
+            let picture = drawn(41, 41, |dc| paint(dc, rect, FACE, 12, &[card()]));
             if width > 0 {
                 assert_ne!(picture.at(width - 1, height - 1), 0);
             }
