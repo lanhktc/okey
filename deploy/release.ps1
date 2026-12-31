@@ -76,7 +76,7 @@ try {
 
 Write-Host "== upload to the release v$version, exactly these files:"
 $files = 'okey-update.txt', 'okey.exe', 'okey-net.exe', 'LICENSE.txt', 'THIRD-PARTY.txt', 'HUONG-DAN.txt' | ForEach-Object { Join-Path $update $_ }
-$files += "$name-x64.zip", "$name-src.zip", "$name.sha256", "$name.sha256.minisig" | ForEach-Object { Join-Path $root "dist\$_" }
+$files += "$name-x64.zip", "$name.sha256", "$name.sha256.minisig" | ForEach-Object { Join-Path $root "dist\$_" }
 foreach ($file in $files) { if (-not (Test-Path $file)) { throw "$file is not there" }; Write-Host "  $file" }
 if ($TrialKey) { Write-Host 'TRIAL: do not give these files to anybody.' }
 else { Write-Host "== tag v$version, NOT marked as a pre-release: otherwise nobody is offered this version" }

@@ -59,7 +59,7 @@ Sau đó xoá thư mục OKey.
 Nếu bạn chọn giữ dữ liệu: nó nằm trong thư mục data bên trong, hãy chép ra trước khi xoá.
 
 OKey là phần mềm tự do theo giấy phép GPL-3.0-or-later (LICENSE.txt), KHÔNG CÓ BẢO ĐẢM.
-Mã nguồn nằm trong file OKey-{version}-src.zip; hãy xin người đưa cho bạn file này nếu thiếu.
+Mã nguồn của bản này: https://github.com/lanhktc/okey/tree/v{version}
 
 
 OKey {version} - Vietnamese input for Windows 10/11 (64-bit)
@@ -117,4 +117,4 @@ OKey from this computer. Then delete the folder.
 If you chose to keep your data: it is in the folder "data" inside, copy it out first.
 
 OKey is free software under the GPL-3.0-or-later (LICENSE.txt), WITHOUT ANY WARRANTY. The
-source code is in OKey-{version}-src.zip; ask whoever gave you OKey if you do not have it.
+source code of this version: https://github.com/lanhktc/okey/tree/v{version}

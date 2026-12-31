@@ -1,9 +1,8 @@
 #requires -Version 7
 <#
 .SYNOPSIS
-  Builds the ZIP that is given to people: OKey-<version>-x64.zip, its checksum, the source code
-  that goes with it, and the folder OKey-<version>-update with the
-  single files and the text to sign for updates.
+  Builds the ZIP that is given to people: OKey-<version>-x64.zip, its checksum, and the folder
+  OKey-<version>-update with the single files and the text to sign for updates.
   Also OKey-<version>-symbols.zip, to find places of failure reports with deploy\find-place.ps1:
   not for anybody else, and needed as long as somebody uses this version.
 
@@ -171,12 +170,10 @@ Compress-Archive $folder $zip -CompressionLevel Optimal
 (Get-Item $map).LastWriteTimeUtc = $date
 $symbols = Join-Path $dist "$name-symbols.zip"
 Compress-Archive $map $symbols -CompressionLevel Optimal -Force
-# What is needed to build the program; the notes of the project are not part of it.
-$source = Join-Path $dist "$name-src.zip"
-$parts = '.cargo', '.config', 'Cargo.toml', 'Cargo.lock', 'LICENSE', 'README.md', 'crates', 'deny.toml', 'deploy', 'docs', 'rust-toolchain.toml'
-# A trial may run before the newest files are committed: it takes what the last commit has.
-if ($Trial) { $parts = $parts | Where-Object { git ls-tree HEAD -- $_ } }
-Invoke-Step 'source code' { git archive --format=zip "--prefix=OKey-$($okey.version)-src/" -o $source HEAD -- @parts }
+# The source code is not packed for people: GitHub offers it with every tag. All of it is looked
+# through here, because everybody can read it there.
+$source = Join-Path $stage 'source.zip'
+Invoke-Step 'source code' { git archive --format=zip -o $source HEAD }
 $unpacked = Join-Path $stage 'source'
 Expand-Archive $source $unpacked
 Assert-NothingPrivate (Get-ChildItem $unpacked -File -Recurse -Force)
@@ -199,13 +196,13 @@ foreach ($file in $files) {
 Assert-NothingPrivate (Get-Item "$update\okey-update.toml")
 Invoke-Step 'text to sign' { cargo run --quiet --locked -p software-update --example check_release -- text "$update\okey-update.toml" }
 
-$sums = foreach ($f in $zip, $source) { "$((Get-FileHash $f -Algorithm SHA256).Hash.ToLower())  $(Split-Path $f -Leaf)" }
+$sum = "$((Get-FileHash $zip -Algorithm SHA256).Hash.ToLower())  $(Split-Path $zip -Leaf)"
 # Unix line ends: "sha256sum -c" would take a CR as part of the file name.
-Set-Content (Join-Path $dist "$name.sha256") (($sums -join "`n") + "`n") -Encoding ascii -NoNewline
+Set-Content (Join-Path $dist "$name.sha256") "$sum`n" -Encoding ascii -NoNewline
 
 Write-Host "== $scan"
 Write-Host "== keep a copy of $symbols, do not upload it"
-Write-Host "== done, both programs $size bytes"; $sums | ForEach-Object { Write-Host $_ }
+Write-Host "== done, both programs $size bytes"; Write-Host $sum
 if ($Trial) { Write-Host 'TRIAL: do not give these files to anybody.' }
 cargo run --quiet --locked -p software-update --example check_release -- ready
 if ($LASTEXITCODE) { Write-Host 'This version cannot update itself and does not connect: see the line above.' }
