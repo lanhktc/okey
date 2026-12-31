@@ -61,6 +61,9 @@ impl WidgetKeys {
             // order the user sees.
             host::with_widget(WidgetWindow::finish_moving);
         }
+        if message.hwnd == self.grid && message.message == WM_LBUTTONDOWN {
+            host::with_widget(|w| w.press_on_grid(self.typing_a_name));
+        }
         if self.typing_a_name {
             // Enter and Esc belong to the text box.
             return false;

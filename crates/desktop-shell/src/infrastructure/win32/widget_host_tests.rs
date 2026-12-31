@@ -796,6 +796,8 @@ fn hiding_and_showing_the_widget_fifty_times_leaves_nothing_behind() {
     });
 }
 
+#[path = "widget_click_tests.rs"]
+mod widget_click_tests;
 #[path = "widget_drag_tests.rs"]
 mod widget_drag_tests;
 #[path = "widget_page_tests.rs"]

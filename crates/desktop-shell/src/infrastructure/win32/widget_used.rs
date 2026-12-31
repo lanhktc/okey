@@ -171,8 +171,26 @@ impl WidgetWindow {
     /// A notification of the grid.
     pub(super) fn notified(&mut self, event: GridEvent) -> LRESULT {
         match event {
+            GridEvent::Clicked(item) => {
+                let id = self.board.grid.reported(item);
+                if let Some(id) = id.filter(|_| !self.board.is_dragging())
+                    && !std::mem::take(&mut self.click_ends_name)
+                {
+                    self.clicked = Some((id, system::now().ticks));
+                    queue(self.window, WidgetInput::Open(id));
+                }
+            }
             GridEvent::Activated(item) => {
-                if let Some(id) = self.board.grid.reported(item) {
+                // SAFETY: no arguments.
+                let double = u64::from(unsafe { GetDoubleClickTime() });
+                let is_open = |id| {
+                    let since = |then| system::now().ticks.saturating_sub(then);
+                    self.clicked
+                        .is_some_and(|(last, then)| last == id && since(then) <= double)
+                };
+                let id = self.board.grid.reported(item);
+                // The first click of a double click has opened it.
+                if let Some(id) = id.filter(|id| !is_open(*id)) {
                     queue(self.window, WidgetInput::Open(id));
                 }
             }
@@ -188,16 +206,10 @@ impl WidgetWindow {
             }
             GridEvent::Key(_) => {}
             GridEvent::Scrolled => self.board.place_new(&self.theme),
-            GridEvent::RenameStarts(item) => {
-                let name = self
-                    .board
-                    .grid
-                    .reported(item)
-                    .and_then(|id| self.board.grid.name_of(id));
-                if let (Some(edit), Some(name)) = (self.board.grid.name_box(), name) {
-                    fill_name_box(edit, name);
-                }
-            }
+            // WHY: the grid starts this by itself after a second, slow click, but a click opens.
+            // What the user asks for (F2, the menu) does not come by here: the widget is in use
+            // while it asks the grid.
+            GridEvent::RenameStarts => return 1,
             GridEvent::RenameEnds { item, accepted } => {
                 let id = self.board.grid.reported(item).filter(|_| accepted);
                 if let (Some(id), Some(edit)) = (id, self.board.grid.name_box()) {
@@ -236,6 +248,11 @@ impl WidgetWindow {
     pub(in super::super) fn step(&mut self) {
         self.board.step();
         self.ask_for_pictures();
+    }
+
+    /// The mouse went down on the grid; `ends_name`: a name was being typed until then.
+    pub(in super::super) fn press_on_grid(&mut self, ends_name: bool) {
+        self.click_ends_name = ends_name;
     }
 
     /// Every shortcut at its place at once: a key is about to do something with them.

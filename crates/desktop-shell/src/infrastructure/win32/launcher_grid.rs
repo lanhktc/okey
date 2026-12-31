@@ -585,7 +585,7 @@ impl Drop for Grid {
 
 /// Puts the plain name, without the state in brackets, into the box for a new name. All of it
 /// is selected, as Windows does: typing replaces it.
-pub(super) fn fill_name_box(edit: HWND, name: &str) {
+fn fill_name_box(edit: HWND, name: &str) {
     set_text(edit, name);
     send(edit, EM_SETSEL, 0, -1);
 }

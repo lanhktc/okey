@@ -79,6 +79,13 @@ const WM_OKEY_DONE: u32 = WM_APP + 6;
 /// The taskbar reports something (`FullScreenWatch`).
 const WM_OKEY_TASKBAR: u32 = WM_APP + 7;
 
+#[cfg(test)]
+thread_local! {
+    /// Shortcuts that would have been opened, in order.
+    pub(super) static OPENED: RefCell<Vec<crate::domain::launcher::ShortcutId>> =
+        const { RefCell::new(Vec::new()) };
+}
+
 const TIMER_SAVE: usize = 1;
 const TIMER_LOOK_AROUND: usize = 2;
 const TIMER_TRIM: usize = 3;
@@ -388,6 +395,8 @@ fn perform(effect: Effect, window: HWND, options: HostOptions) {
             if options.interactive {
                 with_host(|h| h.jobs.open(request));
             } else {
+                #[cfg(test)]
+                OPENED.with_borrow_mut(|o| o.push(request.id()));
                 update(|app| app.shortcut_opened(request.id(), Ok(())));
             }
         }

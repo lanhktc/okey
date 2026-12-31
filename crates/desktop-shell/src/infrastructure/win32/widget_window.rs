@@ -13,7 +13,7 @@ use windows_sys::Win32::Graphics::Gdi::{
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::HiDpi::GetDpiForWindow;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    GetFocus, SetFocus, VK_DELETE, VK_F2, VK_LEFT, VK_RETURN, VK_RIGHT,
+    GetDoubleClickTime, GetFocus, SetFocus, VK_DELETE, VK_F2, VK_LEFT, VK_RETURN, VK_RIGHT,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     BN_CLICKED, BS_AUTORADIOBUTTON, BS_PUSHBUTTON, BS_PUSHLIKE, CreateWindowExW, DefWindowProcW,
@@ -36,7 +36,6 @@ use super::drop_target::DropArea;
 use super::grid_events::{GridEvent, read_notification};
 use super::group_box::{create_group, name_group};
 use super::item_menu::ItemMenu;
-use super::launcher_grid::fill_name_box;
 use super::paint::is_high_contrast;
 use super::theme::{self, ButtonLook, CardPart, Look, Theme, TodayCard, icon};
 use super::widget_board::{Board, TIMER_MOVE};
@@ -156,6 +155,10 @@ pub(super) struct WidgetWindow {
     collapse: HWND,
     version: HWND,
     shown: Option<WidgetView>,
+    /// The shortcut clicked last, and when.
+    clicked: Option<(ShortcutId, u64)>,
+    /// The click going on only ends typing a name.
+    click_ends_name: bool,
     theme: Theme,
 }
 
@@ -272,6 +275,8 @@ impl WidgetWindow {
             collapse,
             version,
             shown: None,
+            clicked: None,
+            click_ends_name: false,
             theme,
         };
         this.apply_font();
