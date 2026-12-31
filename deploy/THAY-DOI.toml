@@ -1,27 +1,27 @@
-# Phiên bản: 0.3.0
+# Phiên bản: 0.4.0
 # Người dùng đọc phần này trước khi bấm Cập nhật. Sửa cho mỗi bản, cả hai ngôn ngữ, rồi sửa dòng đầu.
 # Mục [privacy] luôn phải có; không có gì đổi thì ghi "Không có thay đổi" / "Nothing changed".
 
 [changes]
 vi = """
-- Giao diện Mặc định đổi màu cho mọi người: nút nền xanh nhạt, bỏ bóng đổ, dịu mắt hơn. Vị trí các nút giữ nguyên.
-- Thêm giao diện Bút chì: nét vẽ tay trên giấy vàng nâu nhạt. Bấm nút hình cọ trên widget để đổi qua lại, hoặc chọn ở Cài đặt, trang Chung.
-- Bấm một lần là mở lối tắt, không cần bấm đúp. Đổi tên lối tắt bằng menu chuột phải hoặc phím F2.
-- Ctrl+Alt+H ẩn nút nổi và widget khỏi màn hình, bấm lần nữa thì hiện lại. Tắt phím này được trong Cài đặt, trang Nút nổi và widget.
-- Widget không còn nháy sau khi bạn kéo lối tắt sang chỗ khác.
+- OKey tự cập nhật được. Bấm phải biểu tượng ở khay, chọn Kiểm tra cập nhật, xem thay đổi rồi bấm Cập nhật. Cài đặt và dữ liệu giữ nguyên.
+- OKey chỉ nhận bản mới có chữ ký của người phát hành. Bản mới không chạy ổn thì OKey tự quay về bản cũ.
+- Đang dùng bản 0.3.0 trở về trước thì tải file ZIP bằng tay thêm một lần này nữa.
 """
 en = """
-- The Default look has new colors for everybody: light blue buttons without shadows, easier on the eyes. The buttons are where they were.
-- A new look, Pencil: lines drawn by hand on light brown paper. The brush button on the widget changes between the two, or choose in Settings, page General.
-- One click opens a shortcut, no double click needed. Rename a shortcut with the right-click menu or F2.
-- Ctrl+Alt+H hides the floating button and the widget, press it again to show them. It can be switched off in Settings, page Button and widget.
-- The widget no longer flickers after you drag a shortcut to another place.
+- OKey can update itself. Right-click its icon in the notification area, choose Check for updates, read what changed and click Update. Your settings and data stay.
+- OKey accepts a new version only with the signature of its publisher. When the new version does not work, OKey goes back to the old one.
+- From version 0.3.0 or older, download the ZIP by hand this one last time.
 """
 
 [privacy]
 vi = """
-- Không có thay đổi.
+- Từ bản này OKey có kết nối mạng, chỉ để tìm và tải bản mới của chính nó, và chỉ tới GitHub: khi bạn bấm, hoặc mỗi ngày một lần nếu bạn đã bật Tự kiểm tra cập nhật. Quyền này tắt sẵn.
+- Nếu bạn đã bật quyền đó ở bản trước thì nó bắt đầu có tác dụng từ bản này. Tắt ở Cài đặt, trang Quyền & riêng tư.
+- OKey không gửi gì về bạn hay máy của bạn. Như mọi trang web, GitHub thấy địa chỉ IP.
 """
 en = """
-- Nothing changed.
+- From this version on OKey does connect, only to find and download new versions of itself, and only to GitHub: when you click, or once a day if you switched on Update checks. This permission is off at first.
+- If you switched it on in an earlier version, it starts to work with this one. Switch it off in Settings, Permissions & privacy.
+- Nothing about you or your computer is sent. Like every web site, GitHub sees your IP address.
 """
