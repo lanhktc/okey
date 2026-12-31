@@ -1,6 +1,6 @@
 [package]
 name = "okey"
-version = "0.2.0"
+version = "0.3.0"
 description = "OKey — bộ gõ tiếng Việt. Composition root: ghép các Unit và sinh okey.exe, không có logic nghiệp vụ."
 edition.workspace = true
 rust-version.workspace = true

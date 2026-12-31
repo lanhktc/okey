@@ -587,7 +587,7 @@ dependencies = [
 
 [[package]]
 name = "okey"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "ads-licensing",
  "desktop-shell",
@@ -596,7 +596,7 @@ dependencies = [
 
 [[package]]
 name = "okey-net"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "privacy-permissions",
  "windows-sys 0.101.0",

@@ -26,9 +26,9 @@ chỉ làm những gì bạn cho phép.
 - **Chuyển Việt/Anh:** bằng phím tắt, biểu tượng ở khay hoặc một lần bấm trên widget; có thể nhớ riêng cho
   từng ứng dụng và tự chuyển sang tiếng Anh khi chơi game toàn màn hình.
 - **Nút nổi và widget:** bình thường chỉ là một nút tròn nhỏ. Bấm vào thì mở thành widget, nơi bạn để
-  lối tắt ứng dụng, thư mục, tài liệu và trang web: kéo thả vào, hoặc bấm ô **+** để chọn trên máy. Kéo
-  cả hai tới đâu trên màn hình cũng được. **Ctrl + Alt + H** ẩn cả hai khỏi màn hình, bấm lần nữa thì
-  hiện lại; tắt phím này được trong Cài đặt.
+  lối tắt ứng dụng, thư mục, tài liệu và trang web: kéo thả vào, hoặc bấm ô **+** để chọn trên máy, rồi
+  bấm một lần để mở. Kéo cả hai tới đâu trên màn hình cũng được. **Ctrl + Alt + H** ẩn cả hai khỏi màn
+  hình, bấm lần nữa thì hiện lại; tắt phím này được trong Cài đặt.
 - **Lịch âm dương:** widget có giờ, ngày dương và ngày âm. Bấm vào ngày để xem lịch cả tháng; bấm
   **Đổi ngày** để tìm ngày âm của một ngày dương hoặc ngược lại, kể cả tháng nhuận. Đây là lịch Việt
   Nam, có những ngày khác lịch Trung Quốc; tra được từ 1968 tới 2100, ngay trên máy.
@@ -37,8 +37,8 @@ chỉ làm những gì bạn cho phép.
 - **Bấm giờ:** ở trang Hẹn giờ, chọn **Bấm giờ** để đếm xuôi; tạm dừng, tiếp tục và đặt lại được. Bấm
   **Thêm** để đo tới 5 việc cùng lúc. Vẫn tính khi widget thu gọn.
 - **Hai ngôn ngữ giao diện:** tiếng Việt và tiếng Anh.
-- **Hai kiểu giao diện:** Mặc định, hoặc Bút chì với nét vẽ tay trên giấy vàng nâu nhạt. Bấm
-  nút hình cọ trên widget để đổi qua lại, hoặc chọn ở Cài đặt, trang Chung.
+- **Hai kiểu giao diện:** Mặc định với gam xanh nhạt, hoặc [Bút chì](#giao-diện-bút-chì) với nét vẽ tay
+  trên giấy vàng nâu nhạt. Bấm nút hình cọ trên widget để đổi qua lại, hoặc chọn ở Cài đặt, trang Chung.
 
 ### Ý nghĩa biểu tượng
 
@@ -75,6 +75,12 @@ Rê chuột lên biểu tượng ở khay để xem lý do.
 **Gõ tắt** (tắt sẵn, bạn tự bật; các mục trong ảnh là ví dụ)
 
 <img src="docs/images/cai-dat-go-tat.png" width="680" alt="Trang Gõ tắt: danh sách từ khoá và nội dung, các nút lưu, xoá, nhập từ file, xuất ra file">
+
+### Giao diện Bút chì
+
+| Widget | Lịch tháng |
+|:---:|:---:|
+| <img src="docs/images/but-chi.png" width="400" alt="Widget theo giao diện Bút chì: nền giấy vàng nâu nhạt, khung và nút viền nét bút chì, nút đang chọn được tô gạch chéo"> | <img src="docs/images/but-chi-lich.png" width="400" alt="Lịch tháng theo giao diện Bút chì: hôm nay được khoanh khung và tô gạch chéo"> |
 
 ## Tải và dùng
 
@@ -137,7 +143,7 @@ Bộ gõ nào cũng nhận được phím bạn gõ, nên OKey nói rõ mình l�
 
 | | |
 |---|---|
-| Dung lượng chương trình | 1,44 MB, thêm 0,22 MB của `okey-net.exe` |
+| Dung lượng chương trình | 1,47 MB, thêm 0,22 MB của `okey-net.exe` |
 | Thời gian khởi động (trung vị) | 24–36 ms |
 | Bộ nhớ riêng | 6–7 MB |
 | Gõ đúng trên thanh địa chỉ Chrome, Edge (có gợi ý) | 50/50 lần mỗi trình duyệt |

@@ -68,7 +68,7 @@ pub enum WidgetInput {
     OpenHomePage,
     /// Pressed Esc or the collapse button.
     Collapse,
-    /// Opened a shortcut (double click or Enter on it).
+    /// Opened a shortcut (a click or Enter on it).
     Open(ShortcutId),
     /// Typed a new name.
     Rename(ShortcutId, String),

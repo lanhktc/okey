@@ -26,7 +26,8 @@ DÙNG
   thường: bấm phải biểu tượng ở khay, chọn Chuyển mã văn bản. Chỉ chép chữ, không giữ định dạng.
 - Lối tắt: bấm nút nổi để mở widget, rồi kéo ứng dụng, thư mục hoặc tài liệu vào, hoặc bấm ô +
   để chọn trên máy. Với trang web đang mở, kéo biểu tượng ở đầu thanh địa chỉ của trình duyệt
-  vào widget. Bấm hai lần để mở.
+  vào widget. Bấm một lần để mở; bấm phải để đổi tên hoặc xoá.
+- Giao diện: Mặc định hoặc Bút chì. Bấm nút hình cọ trên widget, hoặc chọn ở Cài đặt, trang Chung.
 - Lịch, hẹn giờ, bấm giờ: trong widget, bấm vào ngày để xem lịch, bấm vào giờ để hẹn giờ hoặc
   bấm giờ. Hẹn giờ và bấm giờ mất khi thoát OKey.
 - Khởi động cùng Windows: Cài đặt, trang Quyền & riêng tư. OKey không
@@ -83,7 +84,8 @@ USE
   right-click the icon, Convert text. Text only, without its layout.
 - Shortcuts: click the floating button to open the widget, then drag applications, folders or
   documents into it, or click + to choose them. For a web page, drag the icon at the start of
-  the address bar. A double click opens a shortcut.
+  the address bar. One click opens a shortcut; right-click it to rename or remove it.
+- Look: Default or Pencil. Click the brush on the widget, or choose in Settings, page General.
 - Calendar, timer, stopwatch: in the widget, click the dates for the calendar, the time for the
   timer and the stopwatch. Both are lost when OKey exits.
 - Start with Windows: Settings, Permissions & privacy. OKey never

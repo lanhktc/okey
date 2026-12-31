@@ -1,29 +1,27 @@
-# Phiên bản: 0.2.0
+# Phiên bản: 0.3.0
 # Người dùng đọc phần này trước khi bấm Cập nhật. Sửa cho mỗi bản, cả hai ngôn ngữ, rồi sửa dòng đầu.
 # Mục [privacy] luôn phải có; không có gì đổi thì ghi "Không có thay đổi" / "Nothing changed".
 
 [changes]
 vi = """
-- Widget chọn cách gõ bằng một lần bấm: Việt · Telex, Việt · VNI hoặc Tiếng Anh.
-- Bấm giờ ngay trong widget: bấm vào giờ, chọn Bấm giờ. Đo được tới 5 việc cùng lúc, vẫn tính khi widget thu gọn.
-- Ô dấu + ở cuối vùng lối tắt để chọn ứng dụng hoặc tài liệu trên máy, không cần kéo thả.
-- Lối tắt trang web có hình riêng: chữ cái đầu của địa chỉ trên nền màu. Kéo biểu tượng ở đầu thanh địa chỉ của trình duyệt vào widget thì lối tắt lấy luôn tên trang.
-- Lịch tháng hiện ngày dương và ngày âm đang chọn thành hai ô riêng, dễ đọc hơn.
-- Các nút lựa chọn tách rời nhau, nút đang chọn có dấu tích; con trỏ thành hình bàn tay ở chỗ bấm được.
+- Giao diện Mặc định đổi màu cho mọi người: nút nền xanh nhạt, bỏ bóng đổ, dịu mắt hơn. Vị trí các nút giữ nguyên.
+- Thêm giao diện Bút chì: nét vẽ tay trên giấy vàng nâu nhạt. Bấm nút hình cọ trên widget để đổi qua lại, hoặc chọn ở Cài đặt, trang Chung.
+- Bấm một lần là mở lối tắt, không cần bấm đúp. Đổi tên lối tắt bằng menu chuột phải hoặc phím F2.
+- Ctrl+Alt+H ẩn nút nổi và widget khỏi màn hình, bấm lần nữa thì hiện lại. Tắt phím này được trong Cài đặt, trang Nút nổi và widget.
+- Widget không còn nháy sau khi bạn kéo lối tắt sang chỗ khác.
 """
 en = """
-- The widget chooses how to type with one click: Viet · Telex, Viet · VNI or English.
-- A stopwatch in the widget: click the time and choose Stopwatch. It times up to 5 things at once and goes on while the widget is collapsed.
-- A place with a + after the shortcuts chooses applications or documents on this computer, without dragging.
-- Shortcuts to web pages have a picture of their own: the first letter of the address on a color. Drag the icon at the start of the address bar of the browser into the widget, and the shortcut takes the name of the page.
-- The calendar of the month shows the chosen solar and lunar dates in two blocks, easier to read.
-- Choices are separate buttons, the chosen one has a check mark; the mouse becomes a hand on what can be clicked.
+- The Default look has new colors for everybody: light blue buttons without shadows, easier on the eyes. The buttons are where they were.
+- A new look, Pencil: lines drawn by hand on light brown paper. The brush button on the widget changes between the two, or choose in Settings, page General.
+- One click opens a shortcut, no double click needed. Rename a shortcut with the right-click menu or F2.
+- Ctrl+Alt+H hides the floating button and the widget, press it again to show them. It can be switched off in Settings, page Button and widget.
+- The widget no longer flickers after you drag a shortcut to another place.
 """
 
 [privacy]
 vi = """
-- Khi bạn kéo một trang web vào widget, OKey đọc thêm tên trang do trình duyệt gửi kèm để đặt tên lối tắt. Tên chỉ lưu trên máy bạn. Hình của lối tắt do OKey tự vẽ, không tải từ mạng.
+- Không có thay đổi.
 """
 en = """
-- When you drag a web page into the widget, OKey also reads the name of the page that the browser sends along, to name the shortcut. The name is stored only on your computer. OKey draws the picture of the shortcut itself and downloads nothing for it.
+- Nothing changed.
 """

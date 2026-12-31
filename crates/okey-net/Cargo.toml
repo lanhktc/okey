@@ -1,6 +1,6 @@
 [package]
 name = "okey-net"
-version = "0.2.0"
+version = "0.3.0"
 description = "okey-net.exe: phần kết nối mạng duy nhất của OKey. Tải một file công khai, đưa ra đầu ra chuẩn rồi thoát; không đọc, không ghi file hay registry."
 edition.workspace = true
 rust-version.workspace = true
